@@ -1628,13 +1628,21 @@ for(let i=0;i<copies;i++)deck.push({fn,strategy:k});
 return deck;
 }
 // ═══════════════════════════════════════════════════════════════════════
-// SESSION FEEDBACK — 👍/👎 on a card steers the next generations
+// FEEDBACK — 👍/👎 on a card steers the next generations
 // ═══════════════════════════════════════════════════════════════════════
-// name (lowercase) -> {name, strategy, vote: 1 | -1}. Kept for this browser
-// session only: taste for one project should not leak into the next.
-const FEEDBACK_KEY='dngfeedback';
-const feedback=new Map((()=>{try{return JSON.parse(sessionStorage.getItem(FEEDBACK_KEY)||'[]');}catch(e){return[];}})());
-function saveFeedback(){try{sessionStorage.setItem(FEEDBACK_KEY,JSON.stringify([...feedback]));}catch(e){}}
+// name (lowercase) -> {name, strategy, vote: 1 | -1}, oldest first. Saved on
+// this device so taste survives closing the tab, but only the last
+// FEEDBACK_KEEP votes count: taste for an old project fades as new votes come
+// in, and the reset link clears it at once. Nothing leaves the browser.
+const FEEDBACK_KEY='dngfeedback',FEEDBACK_KEEP=40;
+const feedback=new Map((()=>{try{
+const saved=localStorage.getItem(FEEDBACK_KEY)??sessionStorage.getItem(FEEDBACK_KEY); // older builds used the session
+return JSON.parse(saved||'[]').slice(-FEEDBACK_KEEP);
+}catch(e){return[];}})());
+function saveFeedback(){
+while(feedback.size>FEEDBACK_KEEP)feedback.delete(feedback.keys().next().value);
+try{localStorage.setItem(FEEDBACK_KEY,JSON.stringify([...feedback]));sessionStorage.removeItem(FEEDBACK_KEY);}catch(e){}
+}
 // Each like raises its strategy's share by half, each dislike lowers it by
 // half, within 0.25x-3x so one vote never removes a strategy outright.
 function strategyFeedback(strategy){
@@ -1642,7 +1650,7 @@ let net=0;
 for(const f of feedback.values())if(f.strategy===strategy)net+=f.vote;
 return Math.max(0.25,Math.min(3,1+0.5*net));
 }
-// Session taste: how much a name resembles the ones voted on. Strategy weights
+// Taste: how much a name resembles the ones voted on. Strategy weights
 // (above) cannot tell two invented names apart; this compares the names
 // themselves: letter pairs, length, syllables, ending and last letter, invented
 // vs real word.
@@ -1684,7 +1692,7 @@ const lo=name.toLowerCase();
 const n=lastNames.find(x=>x.name.toLowerCase()===lo);
 const prev=feedback.get(lo);
 if(prev?.vote===vote)feedback.delete(lo);       // second click undoes the vote
-else feedback.set(lo,{name,strategy:n?.strategy||'',vote});
+else{feedback.delete(lo);feedback.set(lo,{name,strategy:n?.strategy||'',vote});}
 saveFeedback();tasteVersion++;tasteCache.clear();
 const now=feedback.get(lo)?.vote||0;
 document.querySelectorAll(`.fb-btn[data-fb="${lo}"]`).forEach(b=>b.classList.toggle('on',+b.dataset.vote===now));
@@ -1696,9 +1704,9 @@ showToast(vote>0?`More like ${name} next time (${label} names)`:`Fewer like ${na
 }
 }
 function feedbackSummaryHtml(){
-const up=feedbackNames(1).length,down=feedbackNames(-1).length;
+let up=0,down=0;for(const v of feedback.values())v.vote>0?up++:down++;
 if(!up&&!down)return'';
-return` · Learning from ${up} 👍 ${down} 👎 <a href="#" onclick="resetFeedback();return false" style="color:inherit">reset</a>`;
+return` · <span title="Your last ${FEEDBACK_KEEP} votes are kept on this device and shape the ranking">Learning from ${up} 👍 ${down} 👎</span> <a href="#" onclick="resetFeedback();return false" style="color:inherit">reset</a>`;
 }
 function paintFeedbackSummary(){const el=document.getElementById('fbSummary');if(el)el.innerHTML=feedbackSummaryHtml();}
 function resetFeedback(){
@@ -2080,9 +2088,9 @@ const soundBars=[
 ];
 const tmChip=gate?.tm?`<span class="rc" style="border-color:${gate.tm.color};color:${gate.tm.color}">⚖ TM: ${gate.tm.risk}${gate.tm.closest?` (≈${gate.tm.closest})`:''}</span>`:'';
 const compChip=gate?.comp?`<span class="rc" style="border-color:${gate.comp.safe?'var(--lime)':'var(--rose)'};color:${gate.comp.safe?'var(--lime)':'var(--rose)'}">🏭 Comp: ${gate.comp.safe?'Safe':'Watch'}</span>`:'';
-// Shows when votes this session lifted the name (see tasteScore).
+// Shows when your votes lifted the name (see tasteScore).
 const tb=feedback.size?tasteBoost(n):0;
-const tasteChip=tb>=5?`<span class="rc" style="border-color:var(--lime);color:var(--lime)" title="Ranked higher because it resembles names you liked this session">👍 like your picks</span>`:'';
+const tasteChip=tb>=5?`<span class="rc" style="border-color:var(--lime);color:var(--lime)" title="Ranked higher because it resembles names you liked">👍 like your picks</span>`:'';
 const sndChip=`<span class="rc" style="border-color:var(--teal);color:var(--teal)">🔊 ${snd.profile||'neutral'}</span>`;
 const cautions=[];
 if(gate?.tm?.risk==='MEDIUM')cautions.push(`ⓘ Medium TM overlap with "${gate.tm.closest}" — verify via USPTO.`);
