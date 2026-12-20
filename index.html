@@ -31,6 +31,7 @@
 <link rel="stylesheet" href="/assets/pages/index.css?v=5">
 <script src="/assets/autodng-rdap.js?v=3"></script>
 <script src="/assets/autodng-comps.js?v=1"></script>
+<script src="/assets/autodng-quality.js?v=1"></script>
 <script src="/assets/autodng-keys.js?v=3"></script>
 </head>
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-PVV83DRSFT"></script>
@@ -1460,6 +1461,11 @@ const HUNT_FAILS_BEFORE_STOP=12;
 // letters or fewer was free; 6+ letters were free about 1 time in 8. A .com
 // search skips them instead of spending lookups that cannot succeed.
 const COM_MIN_FREE_LEN=6;
+// The free-name search skips names the quality model rates below this. Free
+// names are mostly the ones nobody wanted; on held-out names this cut drops
+// 62% of the bad ones and 22% of the good, so checked names go from 28% good
+// to 45%.
+const HUNT_MIN_QUALITY=0.2;
 const comOnly=tlds=>tlds.length===1&&tlds[0]==='.com';   // consecutive failed lookups: we are likely being rate limited
 // Words already found taken this session, per TLD selection, so that pressing
 // Generate again spends its lookups on new words.
@@ -1478,9 +1484,12 @@ const limit=tlds.length>1?HUNT_LOOKUPS_MIXED:HUNT_LOOKUPS_ONE_TLD;
 const key=mode+'|'+tlds.join();
 if(!huntTaken.has(key))huntTaken.set(key,new Set());
 const taken=huntTaken.get(key);
-let skippedShort=0;
+let skippedShort=0,skippedWeak=0;
 const worthChecking=c=>{
 if(comOnly(tlds)&&c.name.length<COM_MIN_FREE_LEN){skippedShort++;return false;}
+// Dictionary mode is judged differently: every word there is real.
+const q=dictOnly||c.source==='ai'?null:nameQuality(c.name);
+if(q!==null&&q<HUNT_MIN_QUALITY){skippedWeak++;return false;}
 return true;
 };
 const isNew=c=>!taken.has(c.name.toLowerCase());
@@ -1525,7 +1534,7 @@ setProgress(Math.min(99,80+Math.round(pct*19)),`Searching for available ${dictOn
 // losing the AI names' reserved share.
 const cmp=rankCompare(dictOnly,mode==='aftermarket');
 found.sort(cmp);
-return{found:dictOnly?found.slice(0,batch):withAIShare(found,batch,false,cmp),words,throttled,skippedShort};
+return{found:dictOnly?found.slice(0,batch):withAIShare(found,batch,false,cmp),words,throttled,skippedShort,skippedWeak};
 }
 // Final ranking, shared by the normal pipeline and the availability search.
 // Dictionary mode: random words have no industry fit, so they never outrank the
@@ -1566,6 +1575,7 @@ const what=dictOnly?'dictionary words':'names';
 let msg=`Checked <strong>${res.words}</strong> ${what} on ${list} and found <strong>${n}</strong> available.`;
 if(res.throttled)msg+=' The search stopped early because domain registries stopped answering, so wait a minute before trying again.';
 else if(n<batch)msg+=' The search limit was reached. Press Generate to check more words.';
+if(res.skippedWeak)msg+=` Skipped <strong>${res.skippedWeak}</strong> weaker ${what} (odd or typo-like spellings) to spend the checks on better ones.`;
 if(res.skippedShort)msg+=` Skipped <strong>${res.skippedShort}</strong> ${what} of 5 letters or fewer without checking: in our tests none that short was free on .com.`;
 if(n<batch&&tlds.length===1&&tlds[0]==='.com')msg+=` Free .com ${what} are ${dictOnly?'very ':''}rare, so .si, .xyz, .io or Mixed TLDs will find far more.`;
 if(n)msg+=' <strong>Confirm at a registrar before relying on a name:</strong> registries can reserve words or charge premium prices without showing it in this check.';
@@ -1909,7 +1919,41 @@ return t;
 }
 // Ranking points from taste: a close match to a liked name gains up to ~10.
 function tasteBoost(c){return Math.max(-10,Math.min(10,Math.round(20*tasteScore(c))));}
-function rankScore(c){return c.scores.overall+tasteBoost(c);}
+// Name quality (assets/autodng-quality.js): a model of whether a name reads
+// as one a company would pick, trained on 795 names judged by eye. The
+// overall score alone ranked those slightly worse than chance, so without
+// this the best-scored names included Fusigh and Licient.
+let nameQualityModel=null;const nameQualityCache=new Map();
+async function loadNameQuality(){
+if(nameQualityModel)return nameQualityModel;
+try{
+const r=await fetch('./data/name-quality.json?v=1');
+if(r.ok){nameQualityModel=await r.json();nameQualityCache.clear();}
+}catch(e){console.warn('name quality model unavailable',e);}
+return nameQualityModel;
+}
+// 0..1, or null before the model (or its script) loads.
+function nameQuality(name){
+if(!nameQualityModel||!window.autodngQuality)return null;
+const lo=name.toLowerCase();
+const key=(englishData?'w|':'-|')+lo;   // word features change once the word list loads
+if(!nameQualityCache.has(key)){
+const words=englishData?.words?(englishCommon||(englishCommon=new Set(englishData.words))):null;
+nameQualityCache.set(key,autodngQuality.probability(nameQualityModel,lo,words));
+}
+return nameQualityCache.get(key);
+}
+// Ranking points: about +10 for a name the model is confident in, -5 for one
+// it expects to be judged bad; a typical name (~0.3) gets none.
+// Single dictionary words get none: the model rates them highly (they are
+// good names), but they are almost never free to register, and in a fresh
+// test the boost turned nearly half of a batch into words like Harbor.
+function qualityBoost(c){
+const q=nameQuality(c.name);
+if(q===null||englishData?.words&&(englishCommon||(englishCommon=new Set(englishData.words))).has(c.name.toLowerCase()))return 0;
+return Math.max(-8,Math.min(15,Math.round(25*(q-0.3))));
+}
+function rankScore(c){return c.scores.overall+tasteBoost(c)+qualityBoost(c);}
 function feedbackNames(vote){return[...feedback.values()].filter(f=>f.vote===vote).slice(-15).map(f=>f.name);}
 function rateName(name,vote){
 const lo=name.toLowerCase();
@@ -2056,7 +2100,7 @@ if(busy)return;
 if(!key&&!forceLocal){openModal('nokeyModal');return;}
 // Guarantee the resale model is loaded before scoring, otherwise a fast click
 // after page load would silently skip every appraisal.
-await Promise.all([loadAftermarketIntel(),loadCoinedNames(),loadSalesComps(),loadSpellingTrigrams(),loadFamousBrands()]);
+await Promise.all([loadAftermarketIntel(),loadCoinedNames(),loadSalesComps(),loadSpellingTrigrams(),loadFamousBrands(),loadNameQuality()]);
 const industry=document.getElementById('industry').value;
 const style=document.getElementById('style').value;
 const tldPref=document.getElementById('tld').value;
@@ -2928,7 +2972,7 @@ document.addEventListener('DOMContentLoaded',()=>{
 renderSaved();
 syncWordQuality();
 // Fetch the resale model up front so appraisals are ready before the first run.
-loadAftermarketIntel();loadCoinedNames();loadSalesComps();loadSpellingTrigrams();loadFamousBrands();
+loadAftermarketIntel();loadCoinedNames();loadSalesComps();loadSpellingTrigrams();loadFamousBrands();loadNameQuality();
 // On .com alone only about 1 top-ranked name in 16 is free, so choosing .com
 // turns on the search for free names. Ticking or unticking the box yourself
 // wins from then on.
