@@ -1253,15 +1253,23 @@ async function checkRdap(domain,opts){
 // 3 requests at a time with a 300 ms pause, exactly as before, but 20 names on
 // six extensions finish in about the time .com alone takes (34 s -> ~15 s).
 // Names are checked in display order, so the top cards fill in first.
-async function checkDomains(names, tlds) {
+// run: checks belong to one Generate press. A newer press bumps lookupRun,
+// and these queues stop before their next request instead of spending
+// registry requests on names no longer on screen.
+let lookupRun = 0;
+async function checkDomains(names, tlds, run) {
+  const stale = () => run !== undefined && run !== lookupRun;
   await Promise.all(tlds.map(async tld => {
     for (let i = 0; i < names.length; i += 3) {
+      if (stale()) return;
       await Promise.all(names.slice(i, i + 3).map(async n => {
         const domain = n.name.toLowerCase() + tld;
         // Was a second, diverging copy of the RDAP logic whose DNS fallback read
         // "no A record" as available — registered domains without an apex A record
         // were reported free. Single source of truth now.
-        n.domains[tld] = await checkRdap(domain);
+        const status = await checkRdap(domain);
+        if (stale()) return;                    // a late answer for an old batch
+        n.domains[tld] = status;
         paintDomainChip(n, tld, domain);
       }));
       await sleep(300);
@@ -1896,6 +1904,7 @@ const gateMode=document.getElementById('gateMode')?.value||'adaptive';
 const availOnly=!!document.getElementById('availOnly')?.checked;
 const tlds=TLDMAP[tldPref]||TLDMAP.mix;
 busy=true;
+lookupRun++;   // stop the previous batch's availability checks
 const btn=document.getElementById('gbtn');
 btn.classList.add('ld');
 document.getElementById('gblbl').textContent='Generating…';
@@ -2072,10 +2081,17 @@ if(aiNote)document.getElementById('results').insertAdjacentHTML('afterbegin',`<d
 document.getElementById('steerWrap').classList.add('on');
 document.getElementById('expRow').style.display='flex';
 stepDone(3);
-setProgress(90,'Finalizing RDAP availability…');
-await checkDomains(final,tlds);
+setProgress(90,'Checking domain availability…');
+// The names are on screen, so Generate unlocks now and the chips fill in as
+// answers land (~15 s on Mixed TLDs). Pressing Generate again stops them.
+const run=lookupRun;
+busy=false;btn.classList.remove('ld');btn.disabled=false;
+document.getElementById('gblbl').textContent='Generate brand names →';
+checkDomains(final,tlds,run).then(()=>{
+if(run!==lookupRun)return;
 setProgress(100,'Done!');
-setTimeout(()=>{document.getElementById('pw').classList.remove('on');},400);
+setTimeout(()=>{if(run===lookupRun)document.getElementById('pw').classList.remove('on');},400);
+}).catch(e=>console.warn('availability checks failed',e));
 }catch(err){
 console.error(err);
 document.getElementById('pw').classList.remove('on');
