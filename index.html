@@ -1606,6 +1606,11 @@ const isReal=REAL_STRATS.has(strategy);
 const maxRun=isReal?4:3;
 if(new RegExp(`[^aeiouy]{${maxRun+1},}`).test(lo))continue;
 if(!checkNeg(name).safe)continue;
+// Spelling at the source: invented strategies (syllables, mutations, atomic
+// shorts) must use only letter runs found in real words and brands, so they
+// stop emitting Pribm or Koyrm; real-word strategies may have one odd join.
+// Plenty of attempts remain (25 per name), so this costs variety, not count.
+if(unseenTrigrams(name).length>(isReal?1:0))continue;
 if(seen.has(lo)||recentCache.has(lo))continue;
 // Phonetic dedupe — within this batch only, skip for real-word strategies
 if(!isReal){
