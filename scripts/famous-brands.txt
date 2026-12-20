@@ -1,0 +1,86 @@
+# Famous brands the trademark check compares names against (one word each,
+# lowercase, spaces removed). A generated name that matches one, or is close
+# to a coined one, would be hard to sell and could draw a trademark dispute.
+# Sectors: tech, consumer, retail, food and drink, cars, airlines, finance,
+# pharma, luxury, media, telecom, energy, games, travel.
+# Rebuild with: node scripts/build-famous-brands.js
+
+# tech and software (first line: the tech list the page has always checked)
+apple google amazon microsoft meta stripe figma notion linear vercel anthropic openai slack zoom dropbox github shopify salesforce hubspot atlassian twilio datadog snowflake palantir crowdstrike okta cloudflare mongodb confluent databricks airbnb uber lyft doordash robinhood coinbase plaid brex ramp rippling lattice workday servicenow zendesk intercom segment amplitude mixpanel sentry wiz vanta lacework snyk supabase cursor replit anduril discord
+adobe autodesk cisco dell intel nvidia oracle samsung sony panasonic philips siemens toshiba hitachi lenovo
+huawei xiaomi oppo vivo oneplus nokia ericsson motorola qualcomm broadcom ibm hp xerox kodak canon nikon
+fujifilm epson garmin logitech netgear linksys sandisk seagate kingston micron amd arm asml tsmc sap
+workday intuit quickbooks paypal venmo zelle klarna afterpay revolut monzo sofi
+nubank adyen wix squarespace godaddy namecheap mailchimp canva trello jira asana monday clickup airtable
+miro loom calendly docusign zapier hootsuite semrush ahrefs yelp tinder bumble hinge grindr reddit pinterest
+snapchat tiktok instagram facebook whatsapp telegram wechat youtube twitch spotify netflix hulu roku
+pandora shazam soundcloud deezer tidal duolingo coursera udemy chegg quizlet grammarly evernote todoist
+dropbox citrix vmware redhat ubuntu firefox bing yahoo baidu yandex alibaba
+tencent bytedance rakuten shopee lazada mercadolibre flipkart paytm zomato swiggy gojek didi
+kakao naver salesforce tableau slack zoom webex skype azure aws heroku
+netlify vercel supabase firebase stripe twilio sendgrid okta auth0 cloudflare akamai fastly digitalocean
+linode openai anthropic deepmind mistral cohere perplexity midjourney huggingface nvidia palantir snowflake
+splunk gitlab github bitbucket atlassian notion figma invision framer webflow wordpress
+shopify etsy ebay amazon walmart target costco kroger walgreens cvs ikea wayfair zappos chewy instacart
+doordash ubereats grubhub deliveroo postmates uber lyft airbnb expedia tripadvisor trivago
+agoda vrbo skyscanner priceline hotwire orbitz marriott hilton hyatt sheraton westin radisson
+fairmont accor ibis novotel wyndham
+
+# consumer goods, food and drink
+cocacola coke pepsi fanta dasani gatorade redbull nestle nespresso starbucks dunkin
+mcdonalds burgerking wendys subway kfc tacobell chipotle dominos pizzahut papajohns chickfila popeyes
+arbys dairyqueen kitkat snickers twix hershey oreo doritos cheetos lays pringles nabisco
+kelloggs heinz kraft campbell nutella haribo cadbury lindt ferrero toblerone tictac heineken budweiser
+corona stella guinness carlsberg coors smirnoff absolut bacardi jameson hennessy moet chandon
+jackdaniels johnniewalker baileys colgate oralb gillette nivea loreal maybelline lancome
+clinique revlon olay pampers huggies ariel persil downy lysol clorox windex kleenex charmin purina
+pedigree whiskas evian perrier fiji tropicana minutemaid lipton nescafe folgers maxwell danone activia
+yoplait chobani
+
+# apparel, retail and luxury
+nike adidas puma reebok asics newbalance fila converse vans skechers underarmour lululemon patagonia
+northface columbia timberland levis wrangler gap zara hm uniqlo primark mango asos shein
+abercrombie hollister aeropostale americaneagle oldnavy bananarepublic jcrew ralphlauren tommyhilfiger
+calvinklein hugoboss armani versace prada gucci chanel dior hermes louisvuitton fendi balenciaga
+givenchy burberry valentino moncler cartier tiffany rolex tagheuer breitling swatch casio
+pandora swarovski bulgari chopard michaelkors katespade toryburch rayban oakley luxottica
+sephora ulta bestbuy homedepot lowes macys nordstrom kohls jcpenney tjmaxx marshalls
+dollartree dollargeneral aldi lidl tesco sainsburys asda carrefour auchan safeway wholefoods
+traderjoes publix
+
+# cars and transport
+tesla ford chevrolet chevy gmc cadillac buick dodge jeep chrysler toyota lexus honda acura nissan
+infiniti mazda subaru mitsubishi suzuki hyundai kia volkswagen audi porsche bmw mercedes
+benz maybach volvo polestar jaguar landrover bentley rollsroyce astonmartin lamborghini ferrari
+maserati alfaromeo fiat peugeot renault citroen skoda opel mclaren bugatti rivian lucid
+harley ducati yamaha kawasaki vespa michelin goodyear bridgestone pirelli firestone
+boeing airbus embraer bombardier cessna lockheed raytheon northrop
+
+# airlines, logistics, telecom, energy
+delta southwest jetblue lufthansa emirates qatar etihad
+ryanair easyjet klm airfrance qantas singapore cathay ana jal virgin fedex ups dhl usps maersk
+verizon att tmobile sprint comcast xfinity spectrum vodafone telefonica bt ee o2 docomo
+shell exxon mobil chevron bp texaco sunoco valero aramco gazprom petrobras
+
+# finance and insurance
+visa mastercard amex citi citibank wellsfargo goldman jpmorgan barclays hsbc
+santander ubs lloyds natwest bnp deutsche schwab fidelity vanguard blackrock robinhood etrade
+coinbase binance kraken gemini nasdaq nyse geico allstate statefarm aetna cigna humana
+metlife prudential aflac allianz axa
+
+# pharma and health
+pfizer moderna merck novartis roche sanofi bayer abbvie amgen gilead biogen lilly astrazeneca
+glaxo gsk tylenol advil motrin aleve bayer ozempic viagra prozac zoloft xanax lipitor
+humira botox medtronic philips
+
+# media, games, toys
+disney pixar marvel lucasfilm warner hbo paramount dreamworks sony nintendo playstation
+xbox sega atari ubisoft activision blizzard ea roblox minecraft fortnite rockstar
+lego mattel hasbro barbie nerf hotwheels pokemon nickelodeon cartoonnetwork espn cnn fox bbc nbc
+cbs abc reuters bloomberg forbes vogue wired
+
+# other household names
+google alphabet microsoft apple meta amazon walmart berkshire exxon ge siemens 3m honeywell
+caterpillar deere johndeere kubota dyson miele bosch kitchenaid whirlpool samsung lg electrolux
+weber yeti hydroflask contigo tupperware pyrex sharpie bic postit scotch duracell energizer
+xerox kleenex velcro jacuzzi frisbee polaroid walkman segway zamboni hoover vaseline qtips

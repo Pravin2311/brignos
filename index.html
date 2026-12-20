@@ -934,16 +934,99 @@ return{score,profile,match:score>=50};
 }
 return{score:55,profile:'neutral',match:true};
 }
-function getTMRisk(n){
-let maxS=0,closest='';
-for(const brand of TMBRANDS){
-const s=diceScore(n.toLowerCase(),brand);
-if(s>maxS){maxS=s;closest=brand;}
+// Famous brands beyond the tech list above, from data/famous-brands.json
+// (scripts/build-famous-brands.js). Matching follows what actually draws
+// trademark disputes: the same name, the same sound, a one-letter
+// misspelling, or the brand used inside the name. It used to be letter-pair
+// overlap with vowels merged, which flagged about half of all names (Pine as
+// "openai", Stone as "notion") and threw some away for nothing.
+let famousBrands=null;
+async function loadFamousBrands(){
+if(famousBrands)return famousBrands;
+try{
+const r=await fetch('./data/famous-brands.json?v=1');
+if(r.ok){const d=await r.json();famousBrands={coined:d.coined.map(b=>({b,key:tmSoundKey(b),bag:tmLetters(b)})),words:new Set(d.words),inWords:new Set(d.inWords)};tmCache.clear();}
+}catch(e){console.warn('famous brand list unavailable',e);}
+return famousBrands;
 }
-const pct=Math.round(maxS*100);
-if(pct>=72)return{risk:'HIGH',  color:'var(--rose)', closest,pct};
-if(pct>=50)return{risk:'MEDIUM',color:'var(--amber)',closest,pct};
-return{risk:'LOW',color:'var(--lime)',closest:'',pct};
+const TM_TECH=new Set(TMBRANDS);
+// Spelling-insensitive key: Kodack, Codak and Kodak share one.
+function tmSoundKey(w){
+return w.replace(/ph/g,'f').replace(/ck/g,'k').replace(/c(?=[eiy])/g,'s').replace(/c/g,'k').replace(/q/g,'k')
+.replace(/x/g,'ks').replace(/z/g,'s').replace(/y/g,'i').replace(/(.)\1+/g,'$1').replace(/(.{3,})e$/,'$1');
+}
+function tmLetters(w){const c=new Int8Array(26);for(const ch of w)c[ch.charCodeAt(0)-97]++;return c;}
+// Fewest edits the letter counts allow: a cheap floor under tmEdits, so most
+// brands are ruled out without running it.
+function tmBagGap(a,b){let more=0,less=0;for(let i=0;i<26;i++){const d=a[i]-b[i];if(d>0)more+=d;else less-=d;}return Math.max(more,less);}
+// Edits (insert, delete, change, swap neighbours) to turn a into b, giving
+// up once over max.
+function tmEdits(a,b,max){
+if(Math.abs(a.length-b.length)>max)return max+1;
+let prev2=null,prev=[...Array(b.length+1).keys()];
+for(let i=1;i<=a.length;i++){
+const cur=[i];let low=i;
+for(let j=1;j<=b.length;j++){
+let v=Math.min(prev[j]+1,cur[j-1]+1,prev[j-1]+(a[i-1]===b[j-1]?0:1));
+if(prev2&&i>1&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1])v=Math.min(v,prev2[j-2]+1);
+cur.push(v);if(v<low)low=v;
+}
+if(low>max)return max+1;
+prev2=prev;prev=cur;
+}
+return prev[b.length];
+}
+// How a name relates to one brand: {risk, why} or null. isWord: the brand
+// is an everyday word. nameIsWord: the name is one (Willow is not a copy of
+// Zillow), so only an exact match or the brand inside it counts.
+function tmMatch(lo,key,b,bKey,isWord,nameIsWord,bag,bBag){
+if(lo===b)return isWord&&!TM_TECH.has(b)?{risk:'MEDIUM',why:'is also the name of'}:{risk:'HIGH',why:'is the name of'};
+if(isWord){
+// Near-misses of an everyday word are just other words. But a tech brand
+// leading or ending a name (Stripepay, Slackbot) points at that company.
+if(TM_TECH.has(b)&&b.length>=5&&(lo.startsWith(b)||lo.endsWith(b)))return{risk:'MEDIUM',why:'contains'};
+return null;
+}
+// The brand inside the name: Sonosly, Teslabot. A 4-letter brand counts only
+// as a whole part at either end (Uberly, not Thulume for Hulu).
+if(b.length>=4&&!famousBrands?.inWords.has(b)&&lo.includes(b)){
+if(b.length>=5)return{risk:'HIGH',why:'contains'};
+if(lo.startsWith(b)||lo.endsWith(b))return{risk:'MEDIUM',why:'contains'};
+}
+if(nameIsWord)return null;
+if(b.length>=4&&key===bKey)return{risk:'HIGH',why:'sounds like'};
+// One letter off reads as the brand misspelt (Hermex, Stravy); in 5 letters
+// it is a weaker echo (Calio, Casio). Every 4-letter name is one letter from
+// some 4-letter brand, so those are not compared.
+if(b.length>=5&&(!bag||tmBagGap(bag,bBag)<=2)){
+const d=tmEdits(lo,b,2);
+if(d===1)return{risk:b.length>=6?'HIGH':'MEDIUM',why:'is one letter from'};
+if(d===2&&b.length>=8)return{risk:'MEDIUM',why:'is two letters from'};
+}
+return null;
+}
+const TM_COLOR={HIGH:'var(--rose)',MEDIUM:'var(--amber)',LOW:'var(--lime)'};
+const tmCache=new Map();
+function getTMRisk(n){
+const lo=n.toLowerCase().replace(/[^a-z]/g,'');
+if(tmCache.has(lo))return tmCache.get(lo);
+const key=tmSoundKey(lo),nameIsWord=knownWord(lo),bag=tmLetters(lo);
+let best=null;
+const check=(b,bKey,isWord,bBag)=>{
+const m=tmMatch(lo,key,b,bKey,isWord,nameIsWord,bag,bBag);
+if(m&&(!best||m.risk==='HIGH'&&best.risk!=='HIGH'))best={...m,closest:b};
+};
+if(famousBrands){
+for(const{b,key:bKey,bag:bBag}of famousBrands.coined){check(b,bKey,false,bBag);if(best?.risk==='HIGH')break;}
+if(best?.risk!=='HIGH'){
+if(famousBrands.words.has(lo))check(lo,key,true);
+else for(const b of TM_TECH)if(famousBrands.words.has(b))check(b,'',true);
+}
+}else for(const b of TMBRANDS)check(b,tmSoundKey(b),false,tmLetters(b));
+const out=best?{risk:best.risk,color:TM_COLOR[best.risk],closest:best.closest,why:best.why,pct:best.risk==='HIGH'?100:60}
+:{risk:'LOW',color:TM_COLOR.LOW,closest:'',pct:0,why:''};
+if(famousBrands&&englishData)tmCache.set(lo,out);   // before both lists load, results are provisional
+return out;
 }
 function getCompRisk(n,industry){
 const comps=COMPMAP[industry]||[];
@@ -1220,7 +1303,8 @@ if(len<=6)sales+=15;if(countSyllables(name)<=2)sales+=10;if(hasClassical(name))s
 let trend=60;
 if(/[aeiou][kxvz]$/i.test(name))trend+=4;
 if(isInventedWord(name)&&len>=5&&len<=7&&prn.score>=75)trend+=12;
-const tmAdj=tm.risk==='HIGH'?-15:tm.risk==='MEDIUM'?-5:5;
+// No clash found is not a strength in itself, so it adds nothing; a clash costs.
+const tmAdj=tm.risk==='HIGH'?-15:tm.risk==='MEDIUM'?-5:0;
 const sndBonus=snd.match?5:0;
 const brandW=Math.min(100,Math.round(brand*vc.wB*sw.b));
 const memW=Math.min(100,Math.round(mem.score*vc.wM*sw.m));
@@ -1919,7 +2003,7 @@ if(busy)return;
 if(!key&&!forceLocal){openModal('nokeyModal');return;}
 // Guarantee the resale model is loaded before scoring, otherwise a fast click
 // after page load would silently skip every appraisal.
-await Promise.all([loadAftermarketIntel(),loadCoinedNames(),loadSalesComps(),loadSpellingTrigrams()]);
+await Promise.all([loadAftermarketIntel(),loadCoinedNames(),loadSalesComps(),loadSpellingTrigrams(),loadFamousBrands()]);
 const industry=document.getElementById('industry').value;
 const style=document.getElementById('style').value;
 const tldPref=document.getElementById('tld').value;
@@ -2190,7 +2274,7 @@ const tb=feedback.size?tasteBoost(n):0;
 const tasteChip=tb>=5?`<span class="rc" style="border-color:var(--lime);color:var(--lime)" title="Ranked higher because it resembles names you liked">👍 like your picks</span>`:'';
 const sndChip=`<span class="rc" style="border-color:var(--teal);color:var(--teal)">🔊 ${snd.profile||'neutral'}</span>`;
 const cautions=[];
-if(gate?.tm?.risk==='MEDIUM')cautions.push(`ⓘ Medium TM overlap with "${gate.tm.closest}" — verify via USPTO.`);
+if(gate?.tm?.risk==='MEDIUM')cautions.push(`ⓘ ${esc(n.name)} ${gate.tm.why} the brand "${gate.tm.closest}" — check the trademark register before buying.`);
 if(!gate?.comp?.safe)cautions.push(`ⓘ Phonetic proximity to competitor "${gate?.comp?.closest}" — differentiate positioning.`);
 if(gate?.prn?.issues?.length)cautions.push(`ⓘ Pronunciation: ${gate.prn.issues.join(', ')}.`);
 const patChips=patterns.map(p=>`<span class="pat-chip">${p}</span>`).join('');
@@ -2498,11 +2582,15 @@ const tm=getTMRisk(raw);
 document.getElementById('tmResult').classList.add('on');
 document.getElementById('tmRiskBig').textContent=tm.risk;
 document.getElementById('tmRiskBig').style.color=tm.color;
-document.getElementById('tmClosestLine').textContent=tm.closest?`Closest match: "${tm.closest}" (${tm.pct}% phonetic similarity)`:'No major TM conflicts detected.';
-const scores=TMBRANDS.map(b=>({brand:b,pct:Math.round(diceScore(raw.toLowerCase(),b)*100)})).sort((a,b)=>b.pct-a.pct).slice(0,10);
-document.getElementById('tmBars').innerHTML=`<div style="margin-top:14px"><div class="sc-label">Phonetic proximity to major brands</div>`+
+document.getElementById('tmClosestLine').textContent=tm.closest?`${raw} ${tm.why} "${tm.closest}".`:'No clash with a famous brand found.';
+// Closest famous brands by spelling, coloured by whether each one clashes.
+const lo=raw.toLowerCase(),all=famousBrands?[...famousBrands.coined.map(x=>x.b),...famousBrands.words]:TMBRANDS;
+const scores=all.map(b=>{const m=tmMatch(lo,tmSoundKey(lo),b,tmSoundKey(b),!!famousBrands?.words.has(b),knownWord(lo));
+return{brand:b,risk:m?.risk||'LOW',pct:Math.max(0,Math.round(100*(1-tmEdits(lo,b,99)/Math.max(lo.length,b.length))))};})
+.sort((a,b)=>(b.risk!=='LOW')-(a.risk!=='LOW')||b.pct-a.pct).slice(0,10);
+document.getElementById('tmBars').innerHTML=`<div style="margin-top:14px"><div class="sc-label">Closest famous brands by spelling</div>`+
 scores.map(s=>{
-const c=s.pct>=72?'var(--rose)':s.pct>=50?'var(--amber)':'var(--lime)';
+const c=TM_COLOR[s.risk];
 return`<div class="tm-bar-row">
 <div class="tm-bar-name">${s.brand}</div>
 <div class="tm-bar-tr"><div class="tm-bar-f" style="width:${s.pct}%;background:${c}"></div></div>
@@ -2779,7 +2867,7 @@ document.addEventListener('DOMContentLoaded',()=>{
 renderSaved();
 syncWordQuality();
 // Fetch the resale model up front so appraisals are ready before the first run.
-loadAftermarketIntel();loadCoinedNames();loadSalesComps();loadSpellingTrigrams();
+loadAftermarketIntel();loadCoinedNames();loadSalesComps();loadSpellingTrigrams();loadFamousBrands();
 buildModelRow();updateKeyStatus();
 });
 </script>
