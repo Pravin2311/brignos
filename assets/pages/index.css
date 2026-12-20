@@ -1037,4 +1037,9 @@ justify-content: center;
 .saved-row a.wl-act{text-decoration:none;white-space:nowrap}
 .save-btn{padding:9px 14px;background:var(--bg3);border:1px solid var(--border2);border-radius:8px;font-size:12px;cursor:pointer;color:var(--text);font-family:var(--mono)}
 .save-btn.on{color:var(--lime);border-color:var(--lime)}
+.fb-btn{padding:9px 11px;background:var(--bg3);border:1px solid var(--border2);border-radius:8px;font-size:13px;line-height:1;cursor:pointer;filter:grayscale(1);opacity:.7}
+.fb-btn:hover{opacity:1}
+.fb-btn.on{filter:none;opacity:1}
+.fb-btn.like.on{border-color:var(--lime)}
+.fb-btn.dislike.on{border-color:var(--rose)}
 @media(max-width:640px){.saved-row{grid-template-columns:minmax(0,1fr) auto}.saved-date{display:none}}
