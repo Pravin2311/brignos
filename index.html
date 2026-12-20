@@ -881,9 +881,29 @@ score=Math.round(score*(prn.score/100));
 if(/[aeiou]$/i.test(n))score+=6;
 return Math.max(25,Math.min(100,score));
 }
+// Foreign-language roots only read as that word at the start or end of a name
+// ("Malvo", "Zenku"); buried inside one ("Formalo") nobody hears them. Longer
+// ones ("mierda") are recognisable anywhere.
+const NEG_EDGE_ONLY=new Set(NEGROOTS.slice(0,NEGROOTS.indexOf('kill')).filter(r=>r.length<=4));
+// English words that contain a root but are harmless ("class", "skill",
+// "shell", "total"): a hit inside one of these is not a hit. Generated from
+// data/english-words.json: every word that contains a root and is not one.
+const NEGSAFE=["abysmal","amalgamate","amass","ambassador","animal","anomalous","anomaly","assail","assailant","assassin","assassinate","assemble","assembler","assent","assert","assertion","assertive","assess","assessment","assessor","asset","assign","assignment","assimilate","assist","assistance","assistant","associate","association","associative","assort","assortment","assume","assumption","assurance","assure","audience","authorship","bass","bassoon","battleship","bluegrass","brass","brassiere","brassy","bypass","caddie","camaraderie","canvass","canvasser","carcass","cashier","casserole","cassette","censorship","chassis","checkup","citizenship","class","classic","classical","classify","classmate","classroom","classy","cockpit","cocktail","compass","compassion","comradeship","courtship","crass","crevasse","cushion","damnation","daredevil","decimal","default","diesel","diet","dietary","dismal","disobedient","drape","drapery","editorship","embarrass","embassy","encompass","expediency","expedient","fashion","fashionable","fault","faultless","faulty","fellowship","female","fiberglass","flagship","formal","formality","formalize","friendship","fundamental","glass","glassware","glassy","gradient","grape","grapefruit","grapevine","grass","grasshopper","grassy","hardship","hassle","hellish","hello","hexadecimal","homesick","hourglass","immortal","immortality","impassable","impasse","impassioned","impassive","informal","informality","ingredient","inlaid","jackass","kinship","kudos","lass","lasso","leadership","locomotion","locomotive","madame","makeshift","maladjusted","malady","male","malevolence","malevolent","malformed","malfunction","malice","malicious","malign","malignancy","malignant","mall","mallard","malleable","mallet","malpractice","malt","maltreat","mammal","mammalian","manuscript","marathon","marmalade","marshmallow","mass","massage","massive","maudlin","maul","mausoleum","mauve","maximal","medieval","melodious","membership","mesdames","minimal","minimalism","minimalist","mislaid","molasses","morass","mortal","mortality","mortar","mortgage","mortify","mortuary","normal","normality","nutshell","obedience","obedient","odious","optimal","outclass","outlaid","outshine","overkill","overlaid","overpass","ownership","parishioner","partnership","pass","passable","passage","passageway","passbook","passenger","passer","passion","passionate","passive","passport","password","peacock","penmanship","pickup","pincushion","plaid","potassium","primal","prototype","readership","reassurance","reassure","relaid","revile","ruckus","sassy","scholarship","scrap","scrapbook","scrape","seashell","seasick","seasickness","shell","sheller","shellfish","shield","shift","shiftless","shifty","shimmer","shin","shine","shingle","shiny","ship","shipment","shipshape","shipwreck","shire","shirk","shirt","shiver","sicken","sickle","sickness","skill","skillet","skillful","skulk","skull","skunk","skyscraper","small","smallish","soldier","spaceship","sponsorship","studentship","sturdy","subnormal","sunglasses","sunshine","surpass","tassel","teetotal","teetotaler","tetanus","therapeutic","thermal","torpedo","total","totality","tote","totem","totter","trapeze","trapezoid","trespass","trespasser","unassigned","unassuming","underpass","undershirt","unskilled","waylaid","whatever","windshield","workmanship","worship","worshiper","wristwatch"];
 function checkNeg(n){
 const lo=n.toLowerCase().replace(/[^a-z]/g,'');
-return{safe:NEGROOTS.filter(r=>lo.includes(r)).length===0};
+const covered=[];
+for(const w of NEGSAFE){let i=lo.indexOf(w);while(i>=0){covered.push([i,i+w.length]);i=lo.indexOf(w,i+1);}}
+const hits=[];
+for(const r of NEGROOTS){
+let i=lo.indexOf(r);
+while(i>=0){
+const end=i+r.length;
+const edge=i===0||end===lo.length;
+if((edge||!NEG_EDGE_ONLY.has(r))&&!covered.some(([a,b])=>a<=i&&end<=b))hits.push(r);
+i=lo.indexOf(r,i+1);
+}
+}
+return{safe:hits.length===0,hits};
 }
 function getSoundFit(n,industry){
 if(!industry)return{score:55,profile:'neutral',match:true};
@@ -1182,7 +1202,8 @@ if(currentGenMode()==='aftermarket')wA=Math.max(wA,0.18);
 // and doubled letters fail it, and nothing else in the score penalised them enough.
 const radio=radioTestScore(name).score;
 const stutter=hasMorphemeStutter(name)?10:0;   // Toruu, Vokoo read as typos
-const overall=Math.max(20,Math.min(100,Math.round(baseOverall*(1-wA)+am.score*wA-Math.max(0,90-radio)*0.3-stutter)));
+const oddSpelling=unseenTrigrams(name).length>=2?8:0; // Flizt, Koyrm: unguessable spelling
+const overall=Math.max(20,Math.min(100,Math.round(baseOverall*(1-wA)+am.score*wA-Math.max(0,90-radio)*0.3-stutter-oddSpelling)));
 return{overall,brand:Math.min(100,Math.max(20,Math.round(brand))),
 memorability:Math.min(100,Math.max(20,mem.score)),
 spellability:Math.min(100,Math.max(20,spl.score)),
@@ -1279,7 +1300,7 @@ const huntTaken=new Map();
 const STRICT_GATE=90;
 function gateCandidate(c,industry,gateMode){
 const gate=qualityGate(c.name,industry);
-if(!gate.neg.safe||gate.tm.risk==='HIGH')return null;
+if(!gate.neg.safe||gate.tm.risk==='HIGH'||unseenTrigrams(c.name).length>=3)return null;
 if(gateMode==='strict'&&gate.gateScore<STRICT_GATE)return null;
 return{...c,gate,scores:scoreAll(c.name,industry),_resale:scoreResaleValue(c.name)};
 }
@@ -1479,6 +1500,33 @@ function gDictionary(){return cap(pick(englishWordList));}
 // Learned coinages: invented names from a letter model trained on real brand
 // names, built offline by scripts/build-coined-names.js. They sound like brands
 // where the syllable strategies above often produce noise (Kcin, Vecns).
+// Letter runs seen in English words and real brands (scripts/build-spelling-trigrams.js).
+// A name made of runs never seen in either is a spelling nobody could guess.
+let spellTri=null;
+async function loadSpellingTrigrams(){
+if(spellTri)return spellTri;
+try{
+const r=await fetch('./data/spelling-trigrams.json?v=1');
+if(r.ok){const t=(await r.json()).trigrams;spellTri=new Set();for(let i=0;i<t.length;i+=3)spellTri.add(t.slice(i,i+3));}
+}catch(e){console.warn('spelling data unavailable',e);}
+return spellTri;
+}
+// Unseen letter runs in a name ("Pribm": "ibm", "bm$"). In names of 7+ letters
+// a run that could straddle two word-like halves is allowed, so compounds like
+// "Springpulse" pass. Empty until the data loads, so nothing is penalised then.
+function unseenTrigrams(name){
+if(!spellTri)return[];
+const w=name.toLowerCase().replace(/[^a-z]/g,''),s='^'+w+'$',T=spellTri,out=[];
+for(let i=0;i+3<=s.length;i++){
+const t=s.slice(i,i+3);if(T.has(t))continue;
+if(w.length>=7&&i>0&&i+3<s.length){
+const p=s[i-1],nx=s[i+3];
+if((T.has(t[0]+t[1]+'$')&&T.has('^'+t[2]+nx)&&T.has(p+t[0]+t[1]))||(T.has(p+t[0]+'$')&&T.has('^'+t[1]+t[2])))continue;
+}
+out.push(t);
+}
+return out;
+}
 let coinedNames=null,coinedShort=null;
 async function loadCoinedNames(){
 if(coinedNames)return coinedNames;
@@ -1625,7 +1673,7 @@ if(busy)return;
 if(!key&&!forceLocal){openModal('nokeyModal');return;}
 // Guarantee the resale model is loaded before scoring, otherwise a fast click
 // after page load would silently skip every appraisal.
-await Promise.all([loadAftermarketIntel(),loadCoinedNames()]);
+await Promise.all([loadAftermarketIntel(),loadCoinedNames(),loadSpellingTrigrams()]);
 const industry=document.getElementById('industry').value;
 const style=document.getElementById('style').value;
 const tldPref=document.getElementById('tld').value;
@@ -1763,7 +1811,7 @@ seen.add(lo);
 const gate=qualityGate(c.name,industry);
 c.gate=gate;
 // Hard fails — never let these through in any mode
-const hardFail=!gate.neg.safe||/[0-9]/.test(c.name)||gate.tm.risk==='HIGH';
+const hardFail=!gate.neg.safe||/[0-9]/.test(c.name)||gate.tm.risk==='HIGH'||unseenTrigrams(c.name).length>=3;
 if(hardFail)continue;
 if(gateMode==='strict'&&gate.gateScore<STRICT_GATE)continue;
 // adaptive & loose: keep everything past hard fails — ranking decides
@@ -2469,7 +2517,7 @@ document.addEventListener('DOMContentLoaded',()=>{
 renderSaved();
 syncWordQuality();
 // Fetch the resale model up front so appraisals are ready before the first run.
-loadAftermarketIntel();loadCoinedNames();
+loadAftermarketIntel();loadCoinedNames();loadSpellingTrigrams();
 buildModelRow();updateKeyStatus();
 });
 </script>
