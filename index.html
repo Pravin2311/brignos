@@ -1443,6 +1443,7 @@ function paintDomainChip(n, tld, domain) {
           el.onclick = () => { window.open(link, '_blank', 'noopener'); };
         }
       }
+      updateFreeCount();
 }
 // ═══════════════════════════════════════════════════════════════════════
 // SEARCH FOR AVAILABLE NAMES (Dictionary mode, or "free domain only")
@@ -1454,7 +1455,12 @@ function paintDomainChip(n, tld, domain) {
 const HUNT_WORDS_AT_ONCE=4;
 const HUNT_LOOKUPS_ONE_TLD=150;
 const HUNT_LOOKUPS_MIXED=300;
-const HUNT_FAILS_BEFORE_STOP=12;   // consecutive failed lookups: we are likely being rate limited
+const HUNT_FAILS_BEFORE_STOP=12;
+// In a .com check of 573 top-ranked names (Dec 2026), none of the 300 with 5
+// letters or fewer was free; 6+ letters were free about 1 time in 8. A .com
+// search skips them instead of spending lookups that cannot succeed.
+const COM_MIN_FREE_LEN=6;
+const comOnly=tlds=>tlds.length===1&&tlds[0]==='.com';   // consecutive failed lookups: we are likely being rate limited
 // Words already found taken this session, per TLD selection, so that pressing
 // Generate again spends its lookups on new words.
 const huntTaken=new Map();
@@ -1472,20 +1478,30 @@ const limit=tlds.length>1?HUNT_LOOKUPS_MIXED:HUNT_LOOKUPS_ONE_TLD;
 const key=mode+'|'+tlds.join();
 if(!huntTaken.has(key))huntTaken.set(key,new Set());
 const taken=huntTaken.get(key);
+let skippedShort=0;
+const worthChecking=c=>{
+if(comOnly(tlds)&&c.name.length<COM_MIN_FREE_LEN){skippedShort++;return false;}
+return true;
+};
 const isNew=c=>!taken.has(c.name.toLowerCase());
 const queued=new Set(pool.map(c=>c.name.toLowerCase()));
-const queue=pool.filter(isNew);
+const queue=pool.filter(isNew).filter(worthChecking);
 const found=[];
-let lookups=0,words=0,failStreak=0,throttled=false;
+let lookups=0,words=0,failStreak=0,throttled=false,emptyRefills=0;
 while(found.length<batch&&lookups<limit&&!throttled){
 if(queue.length<HUNT_WORDS_AT_ONCE){
 const more=localGenerate(60,industry,mode,dictOnly?'':kw)
 .filter(c=>isNew(c)&&!queued.has(c.name.toLowerCase()))
+.filter(worthChecking)
 .map(c=>gateCandidate(c,industry,gateMode,tlds[0])).filter(Boolean)
 .sort(rankCompare(dictOnly,mode==='aftermarket'));
 more.forEach(c=>queued.add(c.name.toLowerCase()));
 queue.push(...more);
-if(!queue.length)break;
+// Short-name modes can return a refill with nothing long enough for .com;
+// give up only after several in a row.
+if(!more.length&&++emptyRefills>=5&&!queue.length)break;
+if(more.length)emptyRefills=0;
+if(!queue.length)continue;
 }
 const group=queue.splice(0,HUNT_WORDS_AT_ONCE);
 await Promise.all(group.map(async c=>{
@@ -1509,7 +1525,7 @@ setProgress(Math.min(99,80+Math.round(pct*19)),`Searching for available ${dictOn
 // losing the AI names' reserved share.
 const cmp=rankCompare(dictOnly,mode==='aftermarket');
 found.sort(cmp);
-return{found:dictOnly?found.slice(0,batch):withAIShare(found,batch,false,cmp),words,throttled};
+return{found:dictOnly?found.slice(0,batch):withAIShare(found,batch,false,cmp),words,throttled,skippedShort};
 }
 // Final ranking, shared by the normal pipeline and the availability search.
 // Dictionary mode: random words have no industry fit, so they never outrank the
@@ -1550,6 +1566,7 @@ const what=dictOnly?'dictionary words':'names';
 let msg=`Checked <strong>${res.words}</strong> ${what} on ${list} and found <strong>${n}</strong> available.`;
 if(res.throttled)msg+=' The search stopped early because domain registries stopped answering, so wait a minute before trying again.';
 else if(n<batch)msg+=' The search limit was reached. Press Generate to check more words.';
+if(res.skippedShort)msg+=` Skipped <strong>${res.skippedShort}</strong> ${what} of 5 letters or fewer without checking: in our tests none that short was free on .com.`;
 if(n<batch&&tlds.length===1&&tlds[0]==='.com')msg+=` Free .com ${what} are ${dictOnly?'very ':''}rare, so .si, .xyz, .io or Mixed TLDs will find far more.`;
 if(n)msg+=' <strong>Confirm at a registrar before relying on a name:</strong> registries can reserve words or charge premium prices without showing it in this check.';
 if(!dictOnly&&n<batch&&!res.throttled)msg+=' Invented names (Brandables, Atomic) are free far more often than real words.';
@@ -2255,6 +2272,7 @@ document.getElementById('gblbl').textContent='Generate brand names →';
 // RENDER RESULTS
 // ═══════════════════════════════════════════════════════════════════════
 function renderResults(names,industry){
+pill='all';
 const rw=document.getElementById('results');
 rw.innerHTML=`
 <div class="rhdr">
@@ -2264,7 +2282,7 @@ ${names.some(n=>n._resale)?`<div class="rnote">"Similar names sold" shows real r
 <div class="frow">
 <button class="fpill on" onclick="filterPill('all',this)">All (${names.length})</button>
 <button class="fpill" onclick="filterPill('top',this)">Top Picks</button>
-<button class="fpill" onclick="filterPill('available',this)">Available .com</button>
+<button class="fpill" onclick="filterPill('available',this)" title="Names with at least one free domain among the TLDs you picked">Free domain (<span id="freeCount">…</span>)</button>
 <button class="fpill" onclick="filterPill('aftermarket',this)" title="Names whose similar names reached $1k in at least 1 of 5 reported sales">💼 1 in 5+ sold for $1k</button>
 <button class="fpill" onclick="filterPill('ai',this)">AI names</button>
 <button class="fpill" onclick="filterPill('short',this)">≤6 chars</button>
@@ -2743,6 +2761,13 @@ if(el){el.classList.remove('active');el.classList.add('done');}
 const next=document.getElementById('pst-'+(i+1));
 if(next)next.classList.add('active');
 }
+// Counts names with a free domain as the checks land, and keeps the Free
+// domain filter applied while they do.
+function updateFreeCount(){
+const el=document.getElementById('freeCount');
+if(el)el.textContent=document.querySelectorAll('.card').length?[...document.querySelectorAll('.card')].filter(c=>c.querySelector('.dc.av')).length:0;
+if(pill==='available'){const b=[...document.querySelectorAll('.fpill')].find(x=>x.getAttribute('onclick')?.includes("'available'"));if(b)filterPill('available',b);}
+}
 function filterPill(type,el){
 pill=type;
 document.querySelectorAll('.fpill').forEach(b=>b.classList.remove('on'));el.classList.add('on');
@@ -2904,6 +2929,14 @@ renderSaved();
 syncWordQuality();
 // Fetch the resale model up front so appraisals are ready before the first run.
 loadAftermarketIntel();loadCoinedNames();loadSalesComps();loadSpellingTrigrams();loadFamousBrands();
+// On .com alone only about 1 top-ranked name in 16 is free, so choosing .com
+// turns on the search for free names. Ticking or unticking the box yourself
+// wins from then on.
+let availTouched=false;
+document.getElementById('availOnly')?.addEventListener('change',()=>{availTouched=true;});
+function syncAvailDefault(){if(!availTouched)document.getElementById('availOnly').checked=document.getElementById('tld').value==='com';}
+document.getElementById('tld')?.addEventListener('change',syncAvailDefault);
+syncAvailDefault();
 buildModelRow();updateKeyStatus();
 });
 </script>
