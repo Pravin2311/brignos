@@ -1463,9 +1463,9 @@ const HUNT_FAILS_BEFORE_STOP=12;
 const COM_MIN_FREE_LEN=6;
 // The free-name search skips names the quality model rates below this. Free
 // names are mostly the ones nobody wanted; on held-out names this cut drops
-// 62% of the bad ones and 22% of the good, so checked names go from 28% good
-// to 45%.
-const HUNT_MIN_QUALITY=0.2;
+// 38% of the bad ones and 15% of the good. A higher cut doubled search time
+// without finding better free names.
+const HUNT_MIN_QUALITY=0.12;
 const comOnly=tlds=>tlds.length===1&&tlds[0]==='.com';   // consecutive failed lookups: we are likely being rate limited
 // Words already found taken this session, per TLD selection, so that pressing
 // Generate again spends its lookups on new words.
@@ -1931,14 +1931,14 @@ return t;
 // Ranking points from taste: a close match to a liked name gains up to ~10.
 function tasteBoost(c){return Math.max(-10,Math.min(10,Math.round(20*tasteScore(c))));}
 // Name quality (assets/autodng-quality.js): a model of whether a name reads
-// as one a company would pick, trained on 795 names judged by eye. The
+// as one a company would pick, trained on 2,502 names judged by eye. The
 // overall score alone ranked those slightly worse than chance, so without
 // this the best-scored names included Fusigh and Licient.
 let nameQualityModel=null;const nameQualityCache=new Map();
 async function loadNameQuality(){
 if(nameQualityModel)return nameQualityModel;
 try{
-const r=await fetch('./data/name-quality.json?v=1');
+const r=await fetch('./data/name-quality.json?v=2');
 if(r.ok){nameQualityModel=await r.json();nameQualityCache.clear();}
 }catch(e){console.warn('name quality model unavailable',e);}
 return nameQualityModel;
@@ -1954,15 +1954,15 @@ nameQualityCache.set(key,autodngQuality.probability(nameQualityModel,lo,words));
 }
 return nameQualityCache.get(key);
 }
-// Ranking points: about +10 for a name the model is confident in, -5 for one
-// it expects to be judged bad; a typical name (~0.3) gets none.
+// Ranking points: about +10 for a name the model is confident in, -6 for one
+// it expects to be judged bad; a typical name (~0.17, the model's median) gets none.
 // Single dictionary words get none: the model rates them highly (they are
 // good names), but they are almost never free to register, and in a fresh
 // test the boost turned nearly half of a batch into words like Harbor.
 function qualityBoost(c){
 const q=nameQuality(c.name);
 if(q===null||englishData?.words&&(englishCommon||(englishCommon=new Set(englishData.words))).has(c.name.toLowerCase()))return 0;
-return Math.max(-8,Math.min(15,Math.round(25*(q-0.3))));
+return Math.max(-8,Math.min(15,Math.round(60*(q-0.17))));
 }
 function rankScore(c){return c.scores.overall+tasteBoost(c)+qualityBoost(c);}
 function feedbackNames(vote){return[...feedback.values()].filter(f=>f.vote===vote).slice(-15).map(f=>f.name);}
