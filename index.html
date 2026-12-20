@@ -1248,25 +1248,25 @@ async function checkRdap(domain,opts){
   const v = await autodngRdap.lookup(domain,opts);
   return v === 'likely' ? 'available' : v;   // DNS-only evidence still reads as available here
 }
+// One queue per extension, run side by side. Each extension is a different
+// registry, so .ai need not wait behind .com: each registry still sees at most
+// 3 requests at a time with a 300 ms pause, exactly as before, but 20 names on
+// six extensions finish in about the time .com alone takes (34 s -> ~15 s).
+// Names are checked in display order, so the top cards fill in first.
 async function checkDomains(names, tlds) {
-  const checks = [];
-  for (const n of names) {
-    for (const tld of tlds) {
-      const domain = n.name.toLowerCase() + tld;
-      checks.push({ n, tld, domain });
+  await Promise.all(tlds.map(async tld => {
+    for (let i = 0; i < names.length; i += 3) {
+      await Promise.all(names.slice(i, i + 3).map(async n => {
+        const domain = n.name.toLowerCase() + tld;
+        // Was a second, diverging copy of the RDAP logic whose DNS fallback read
+        // "no A record" as available — registered domains without an apex A record
+        // were reported free. Single source of truth now.
+        n.domains[tld] = await checkRdap(domain);
+        paintDomainChip(n, tld, domain);
+      }));
+      await sleep(300);
     }
-  }
-  for (let i = 0; i < checks.length; i += 3) {
-    const batch = checks.slice(i, i + 3);
-    await Promise.all(batch.map(async ({ n, tld, domain }) => {
-      // Was a second, diverging copy of the RDAP logic whose DNS fallback read
-      // "no A record" as available — registered domains without an apex A record
-      // were reported free. Single source of truth now.
-      n.domains[tld] = await checkRdap(domain);
-      paintDomainChip(n, tld, domain);
-    }));
-    await sleep(300);
-  }
+  }));
 }
 function paintDomainChip(n, tld, domain) {
       const el = document.getElementById(`dc-${n.name}-${tld.replace('.', '')}`);
