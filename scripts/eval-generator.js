@@ -8,7 +8,7 @@
  *   - radio:    mean radio-test score (can a listener spell it?)
  *   - stutter:  share of names with repeated letter patterns (Toruu, Vokoo)
  *   - top 20:   which strategies win a batch, simulated as the top 20 of 120
- *               by score, averaged over many batches
+ *               by the page's ranking, averaged over many batches
  *   - sample:   one simulated batch, to read by eye
  *
  * Math.random is seeded, so the same code gives the same numbers: run it on a
@@ -70,6 +70,7 @@ const ctx = {
   location: { search: '', hash: '', pathname: '/' }, history: { replaceState() {} }, navigator: {},
   autodngKeys: { get: () => '', getProvider: () => '', getModel: () => '', on() {}, onChange() {} },
   autodngRdap: { lookup: async () => 'unknown' },
+  autodngQuality: require(path.join(ROOT, 'assets/autodng-quality.js')),
   fetch: async url => {
     const file = path.join(ROOT, String(url).replace(/^\.?\//, '').split('?')[0]);
     return { ok: true, json: async () => JSON.parse(fs.readFileSync(file, 'utf8')) };
@@ -85,14 +86,16 @@ const mean = xs => xs.reduce((a, b) => a + b, 0) / Math.max(1, xs.length);
 const pct = (k, n) => Math.round(1000 * k / Math.max(1, n)) / 10;
 
 (async () => {
-  await vm.runInContext(`Promise.all(['loadEnglishData', 'loadFamousBrands', 'loadAftermarketIntel', 'loadCoinedNames', 'loadSpellingTrigrams', 'loadSalesComps'].map(f => typeof globalThis[f] === 'function' ? globalThis[f]() : null))`, ctx);
+  await vm.runInContext(`Promise.all(['loadEnglishData', 'loadFamousBrands', 'loadNameQuality', 'loadAftermarketIntel', 'loadCoinedNames', 'loadSpellingTrigrams', 'loadSalesComps'].map(f => typeof globalThis[f] === 'function' ? globalThis[f]() : null))`, ctx);
   ctx.__industry = INDUSTRY;
   const generate = vm.runInContext(`(mode, n) => {
     document.getElementById('genMode').value = mode;
     return localGenerate(n, __industry, mode, '').map(c => {
-      const g = qualityGate(c.name, __industry);
+      const g = qualityGate(c.name, __industry), s = scoreAll(c.name, __industry);
       return { name: c.name, strategy: c.strategy, gate: g.gateScore,
-        overall: scoreAll(c.name, __industry).overall,
+        overall: s.overall,
+        // what the page ranks by (overall plus taste and name quality)
+        rank: typeof rankScore === 'function' ? rankScore({ name: c.name, strategy: c.strategy, scores: s }) : s.overall,
         radio: radioTestScore(c.name).score, stutter: hasMorphemeStutter(c.name) };
     });
   }`, ctx);
@@ -104,7 +107,7 @@ const pct = (k, n) => Math.round(1000 * k / Math.max(1, n)) / 10;
     const mix = {};
     let sample = [];
     for (let b = 0; b < BATCHES; b++) {
-      const top = generate(mode, POOL).sort((x, y) => y.overall - x.overall).slice(0, BATCH);
+      const top = generate(mode, POOL).sort((x, y) => y.rank - x.rank).slice(0, BATCH);
       for (const x of top) mix[x.strategy] = (mix[x.strategy] || 0) + 1;
       if (b === 0) sample = top.map(x => x.name);
     }
