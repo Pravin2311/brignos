@@ -1322,7 +1322,11 @@ else if(!Object.values(c.domains).includes('unknown'))taken.add(lo);
 const pct=Math.max(found.length/batch,lookups/limit);
 setProgress(Math.min(99,80+Math.round(pct*19)),`Searching for available ${dictOnly?'words':'names'}: ${words} checked, ${found.length} free…`);
 }
-return{found:found.sort(rankCompare(dictOnly,mode==='aftermarket')).slice(0,batch),words,throttled};
+// Lookups run 4 at a time, so found can overshoot the batch; trim it without
+// losing the AI names' reserved share.
+const cmp=rankCompare(dictOnly,mode==='aftermarket');
+found.sort(cmp);
+return{found:dictOnly?found.slice(0,batch):withAIShare(found,batch,false,cmp),words,throttled};
 }
 // Final ranking, shared by the normal pipeline and the availability search.
 // Dictionary mode: random words have no industry fit, so they never outrank the
@@ -1334,6 +1338,18 @@ if(dictOnly&&(a.source==='ai')!==(b.source==='ai'))return a.source==='ai'?-1:1;
 if(amMode&&a._resale&&b._resale)return (b._resale.flipScore-a._resale.flipScore)||(b.scores.overall-a.scores.overall);
 return (b.scores.overall-a.scores.overall)||(b.gate.gateScore-a.gate.gateScore);
 };
+}
+// AI names carry the taglines, origins and pitch lines the local engine cannot
+// write, but on score alone they lose to short local strings: in testing 1 of
+// 14 valid AI names reached a batch of 20. Reserve them up to this share.
+const AI_SHARE=0.6;
+function withAIShare(ranked,batch,hunting,cmp){
+const ai=ranked.filter(c=>c.source==='ai').slice(0,Math.ceil(batch*AI_SHARE));
+const reserved=new Set(ai);
+const rest=ranked.filter(c=>!reserved.has(c));
+// Hunting checks names in order, so put the reserved AI names first.
+if(hunting)return[...ai,...rest];
+return[...ai,...rest.slice(0,batch-ai.length)].sort(cmp);
 }
 function huntSummary(res,tlds,batch,dictOnly){
 const list=tlds.join(', ');
@@ -1590,8 +1606,9 @@ try{const r=await fetch(url,opts);if(r.ok)return r;if(r.status===503&&i<retries-
 catch(e){if(i===retries-1)throw e;await sleep(900*(i+1));}
 }
 }
-async function callAI(sys,usr){
-const body={model:mdl,max_tokens:4000,temperature:0.75,messages:[{role:'system',content:sys},{role:'user',content:usr}]};
+// maxTokens: 8000 is within every model the Settings page offers.
+async function callAI(sys,usr,maxTokens=4000){
+const body={model:mdl,max_tokens:maxTokens,temperature:0.75,messages:[{role:'system',content:sys},{role:'user',content:usr}]};
 let url='',headers={'Content-Type':'application/json'};
 if(prov==='openrouter'){url='https://openrouter.ai/api/v1/chat/completions';headers['Authorization']='Bearer '+key;}
 else if(prov==='openai'){url='https://api.openai.com/v1/chat/completions';headers['Authorization']='Bearer '+key;}
@@ -1600,8 +1617,11 @@ else if(prov==='gemini'){
 url=`https://generativelanguage.googleapis.com/v1beta/models/${mdl}:generateContent?key=${key}`;
 const r=await fetchRetry(url,{method:'POST',headers:{'Content-Type':'application/json'},
 body:JSON.stringify({system_instruction:{parts:[{text:sys}]},contents:[{role:'user',parts:[{text:usr}]}],
-generationConfig:{temperature:0.75,maxOutputTokens:4000}})});
+// Gemini 2.5 spends output tokens on hidden thinking first, so give it room
+// on top of the answer or a long batch is cut off mid-JSON.
+generationConfig:{temperature:0.75,maxOutputTokens:maxTokens+8000}})});
 const d=await r.json();
+if(!r.ok)throw new Error(d?.error?.message||`API ${r.status}`);
 return (d.candidates?.[0]?.content?.parts||[]).map(p=>p.text||'').join('');
 }
 const r=await fetchRetry(url,{method:'POST',headers,body:JSON.stringify(body)});
@@ -1609,13 +1629,25 @@ const d=await r.json();
 if(!r.ok)throw new Error(d?.error?.message||`API ${r.status}`);
 return d.choices?.[0]?.message?.content||'';
 }
+function esc(t){return String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function parseJSON(raw){
-try{
-let s=raw.replace(/```json|```/g,'').trim();
-const a=s.indexOf('['),b=s.lastIndexOf(']');
-if(a>=0&&b>a)s=s.slice(a,b+1);
-return JSON.parse(s);
-}catch(e){return null;}
+let s=String(raw||'').replace(/```json|```/g,'').trim();
+const a=s.indexOf('[');
+if(a<0)return null;
+s=s.slice(a);
+const b=s.lastIndexOf(']');
+try{if(b>0)return JSON.parse(s.slice(0,b+1));}catch(e){}
+// A reply cut off by the token limit loses its closing bracket, and with it
+// every name. Keep each object that did arrive whole.
+const out=[];let depth=0,start=-1,inStr=false,escaped=false;
+for(let i=1;i<s.length;i++){
+const ch=s[i];
+if(inStr){if(escaped)escaped=false;else if(ch==='\\')escaped=true;else if(ch==='"')inStr=false;continue;}
+if(ch==='"')inStr=true;
+else if(ch==='{'){if(depth++===0)start=i;}
+else if(ch==='}'&&depth>0&&--depth===0){try{out.push(JSON.parse(s.slice(start,i+1)));}catch(e){}}
+}
+return out.length?out:null;
 }
 // ═══════════════════════════════════════════════════════════════════════
 // MAIN GENERATION PIPELINE — adaptive 21-signal gating
@@ -1653,10 +1685,12 @@ const hunting=dictOnly||availOnly;
 if(dictOnly&&!await loadEnglishWords())throw new Error('Could not load the dictionary word list. Check your connection and try again.');
 const dictRule='Every name MUST be one real English dictionary word, spelled exactly as in a dictionary: no invented words, compounds, altered spellings, proper nouns, plurals or verb forms.';
 let candidates=[];
+let aiNote='';                 // shown above the results when the AI step falls back
 setProgress(10,'Spinning up 14-strategy combinatorial engine…');
 if(key&&!forceLocal){
-// TURN 1: Chain-of-thought reasoning
-setProgress(20,'CoT reasoning pipeline (turn 1)…');
+// One call: a separate reasoning turn doubled the wait, and only its first
+// 800 characters (about 5 of its 24 ideas) ever reached the second turn.
+setProgress(20,'AI name generation…');
 const vcDNA=VCDNA[vcId]||VCDNA.none;
 const sw=STAGEW[stageId]||STAGEW.seed;
 const competitors=(COMPMAP[industry]||[]).slice(0,12).join(', ');
@@ -1669,8 +1703,12 @@ realword:'real-word and compound names that are instantly understood',
 dictionary:'single real English dictionary words only',
 atomic:'ultra-short 4-6 character punchy names'
 }[genMode]||'';
-const t1sys=`You are the world's leading brand naming strategist. You think in phonetics, market patterns, investor psychology, aftermarket domain value, and global linguistics. Return ONLY valid JSON arrays — no markdown, no preamble.`;
-const t1usr=`Think through what makes the PERFECT brand name for a ${industry||'tech'} startup targeting ${aud}.
+const aiCount=Math.min(50,batch+8);
+// Names this browser has already been shown. Without them the model returns
+// its favourites (Synara, Lumina...) on every run.
+const avoid=[...recentCache].slice(-80).map(cap);
+const sys=`You are the world's leading brand naming strategist. You think in phonetics, market patterns, investor psychology, aftermarket domain value, and global linguistics. Return ONLY a valid JSON array — no markdown, no preamble.`;
+const usr=`Generate EXACTLY ${aiCount} production-quality brand names for a ${industry||'tech'} startup targeting ${aud}.
 Context:
 - Generation mode: ${genMode} — focus on ${modeDesc}
 - VC fingerprint: ${vcDNA.note} (exemplars: ${vcDNA.exemplars.join(', ')})
@@ -1678,34 +1716,16 @@ Context:
 - Naming style: ${styleDna}
 - Keywords/context: ${kw||'none provided'}
 - Language reach: ${lang}
-- TLD preference: ${tlds.join(', ')}
-- Avoid phonetic similarity to these competitors: ${competitors}
-${steerText?`- Steering instruction from user: ${steerText}`:''}
-Constraints each name MUST satisfy:
-1. 3-12 letters only, no numbers, no hyphens
-2. Must contain vowels and be globally pronounceable
-3. No global negative meanings (German/French/Spanish/Japanese/Hindi/Portuguese)
-4. No HIGH TM proximity to major tech brands
-5. ≤62% phonetic similarity to listed competitors
-6. 1-4 syllables, letters only
-Return a JSON array of EXACTLY ${steerText?40:24} candidate names with reasoning:
-[{"name":"Synara","reasoning":"Invented CVCV pattern, 3 syllables, warm phonetics for healthcare","industry_fit":"high","pattern":"invented-CVCV"}]
-Be extremely diverse — vary starting letters, syllable counts, patterns, and phoneme families. ${dictOnly?dictRule:'Mix invented, compound, atomic, mythic, and real-word names.'} Never cluster more than 2 names from the same phonetic family.`;
-const t1raw=await callAI(t1sys,t1usr);
-stepDone(0);setProgress(40,'AI name generation (turn 2)…');
-// TURN 2: Full structured generation with enrichment
-const aiCount=Math.min(50,batch+8);
-const t2sys=`You are a brand naming expert. Generate startup brand names with full marketing intelligence. Return ONLY a valid JSON array — no markdown.`;
-const t2usr=`Based on these candidate concepts for a ${industry||'tech'} startup:
-${t1raw.slice(0,800)}
-Now generate EXACTLY ${aiCount} production-quality brand names. Generation mode: ${genMode} — ${modeDesc}
+- TLDs: ${tlds.join(', ')}
+- Avoid phonetic similarity to these competitors: ${competitors||'none listed'}
+${steerText?`- CRITICAL STEERING from the user: ${steerText}`:''}
 Return this exact JSON array format:
 [{
 "name": "Synara",
 "tld": ".ai",
 "tagline": "One sharp sentence that could be on the homepage.",
-"whyItWorks": "2-3 sentences explaining phonetics, investor appeal, market fit.",
-"origin": "Etymology or invention story — what the name derives from or means.",
+"whyItWorks": "1-2 sentences on phonetics, investor appeal and market fit.",
+"origin": "Etymology or invention story, in one sentence.",
 "pitchLine": "One sentence a founder says to an investor when asked why that name.",
 "patterns": ["Invented","CVCV","2-Syllable","Open ending"],
 "industries": ["Healthcare AI","Mental Health"],
@@ -1713,31 +1733,37 @@ Return this exact JSON array format:
 "trend": "Rising"
 }]
 Rules:
-- All names must be 3-12 letters, letters only, no numbers or hyphens
-- Maximum phonetic diversity — vary starting phonemes aggressively
-- No two names from same phonetic family (same first 2 letters in normalized form)
+- 3-${MAX_NAME_LEN} letters, letters only: no numbers, hyphens or spaces
+- Contains vowels, 1-4 syllables, pronounceable worldwide
+- No negative meaning in German, French, Spanish, Japanese, Hindi or Portuguese
+- Not close to a major tech brand, and at most 62% phonetically similar to the competitors above
+- Maximum phonetic diversity: never two names with the same first 2 letters
 - Each name must feel like it could raise $10M from a top VC OR sell for 5 figures on the aftermarket
 - TLD must be one of: ${tlds.join(', ')}
 ${dictOnly?`- CRITICAL: ${dictRule}`:''}
 ${(strictTld||availOnly)&&tlds.includes('.com')?'- PRIORITIZE names likely to have .com available (invented words, unusual combinations)':tlds.length===1?`- Every name is for ${tlds[0]}: favor invented words and unusual combinations likely to be unregistered there`:`- Mix TLDs appropriately for industry`}
-${steerText?`- CRITICAL STEERING: ${steerText}`:''}`;
-const t2raw=await callAI(t2sys,t2usr);
-stepDone(1);setProgress(55,'Parsing AI candidates…');
-const parsed=parseJSON(t2raw);
+${avoid.length?`- Do NOT use any of these names, already shown to this user: ${avoid.join(', ')}`:''}`;
+let raw='';
+try{raw=await callAI(sys,usr,Math.min(8000,600+aiCount*150));}
+catch(e){aiNote=`The AI step failed (${esc(e.message||'unknown error')}), so these names come from the local engine only. Check your key and model in Settings.`;}
+stepDone(0);stepDone(1);setProgress(55,'Parsing AI candidates…');
+const parsed=raw?parseJSON(raw):null;
+if(raw&&!parsed)aiNote='The AI reply could not be read, so these names come from the local engine only. Try again, or pick another model in Settings.';
 if(parsed&&Array.isArray(parsed)){
-candidates=parsed.map(p=>({
-name:(p.name||'').replace(/[^a-zA-Z]/g,''),
+candidates=parsed.filter(p=>p&&typeof p==='object').map(p=>({
+name:cap(String(p.name||'').replace(/[^a-zA-Z]/g,'')),
 tld:p.tld||tlds[0],
 tagline:p.tagline||'',
 whyItWorks:p.whyItWorks||'',
 origin:p.origin||'',
 pitchLine:p.pitchLine||'',
-patterns:p.patterns||[],
-industries:p.industries||[industry||'Tech'],
+patterns:Array.isArray(p.patterns)?p.patterns:[],
+industries:Array.isArray(p.industries)?p.industries:[industry||'Tech'],
 vcFit:p.vcFit||'Medium',
 trend:p.trend||'Stable',
 source:'ai'
-})).filter(c=>c.name.length>=3&&c.name.length<=12&&(!dictOnly||englishWords.has(c.name.toLowerCase())));
+// The local engine never repeats a recent name; hold the AI to the same rule.
+})).filter(c=>c.name.length>=3&&c.name.length<=MAX_NAME_LEN&&!recentCache.has(c.name.toLowerCase())&&(!dictOnly||englishWords.has(c.name.toLowerCase())));
 }
 }
 // Supplement with MEGA local combinatorial pool
@@ -1779,7 +1805,10 @@ const maxFam=batch>20?3:2;
 const diverse=diversityFilter(scored.sort((a,b)=>b.scores.overall-a.scores.overall),maxFam);
 // Final sort (see rankCompare). When hunting, keep the whole ranked pool: the
 // search checks it in order and stops once the batch is full.
-const final=diverse.sort(rankCompare(dictOnly,genMode==='aftermarket')).slice(0,hunting?undefined:batch);
+const cmp=rankCompare(dictOnly,genMode==='aftermarket');
+const ranked=diverse.sort(cmp);
+// Dictionary mode already ranks the AI's words first.
+const final=dictOnly?ranked.slice(0,hunting?undefined:batch):withAIShare(ranked,batch,hunting,cmp);
 if(!final.length){throw new Error('No names passed the gate. Try "loose" gate mode or different parameters.');}
 if(hunting){
 stepDone(2);setProgress(80,`Searching for available ${dictOnly?'words':'names'}…`);
@@ -1794,6 +1823,7 @@ document.getElementById('expRow').style.display='flex';
 for(const n of hunt.found)for(const t of tlds)paintDomainChip(n,t,n.name.toLowerCase()+t);
 }else document.getElementById('results').innerHTML='';
 document.getElementById('results').insertAdjacentHTML(hunt.found.length?'afterbegin':'beforeend',`<div class="rnote">${huntSummary(hunt,tlds,batch,dictOnly)}</div>`);
+if(aiNote)document.getElementById('results').insertAdjacentHTML('afterbegin',`<div class="rnote">${aiNote}</div>`);
 stepDone(3);
 setProgress(100,'Done!');
 setTimeout(()=>{document.getElementById('pw').classList.remove('on');},400);
@@ -1811,6 +1841,7 @@ if(!tlds.includes(name.tld))name.tld=tlds[0];
 for(const tld of tlds)name.domains[tld]='checking';
 }
 renderResults(final,industry);
+if(aiNote)document.getElementById('results').insertAdjacentHTML('afterbegin',`<div class="rnote">${aiNote}</div>`);
 document.getElementById('steerWrap').classList.add('on');
 document.getElementById('expRow').style.display='flex';
 stepDone(3);
