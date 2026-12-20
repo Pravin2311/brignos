@@ -1377,9 +1377,11 @@ if(dictOnly&&(a.source==='ai')!==(b.source==='ai'))return a.source==='ai'?-1:1;
 // Aftermarket Hunter: rank by how often similar names reached $1k in real
 // sales, then their median. The old flip score did not predict price.
 if(amMode){const ea=a._comps?.n?a._comps:null,eb=b._comps?.n?b._comps:null;
-// Single dictionary words lead on sale price but are almost never free to
-// register, so they go after names that could be: this mode is for registering.
-const da=a._comps?.shape==='dictionary',db=b._comps?.shape==='dictionary';
+// Single dictionary words and 3-letter .coms lead on sale price but are
+// almost never free to register, so they go after names that could be: this
+// mode is for registering.
+const unobtainable=x=>x._comps?.shape==='dictionary'||(x.name.length<=3&&x._comps?.tld==='.com');
+const da=unobtainable(a),db=unobtainable(b);
 if(da!==db)return da?1:-1;
 if(ea||eb){const d=(eb?.over1k||0)-(ea?.over1k||0)||(eb?.median||0)-(ea?.median||0);if(d)return d;}}
 return (b.scores.overall-a.scores.overall)||(b.gate.gateScore-a.gate.gateScore);
@@ -1693,6 +1695,11 @@ const isReal=REAL_STRATS.has(strategy);
 const maxRun=isReal?4:3;
 if(new RegExp(`[^aeiouy]{${maxRun+1},}`).test(lo))continue;
 if(!checkNeg(name).safe)continue;
+// Spelling at the source: invented strategies (syllables, mutations, atomic
+// shorts) must use only letter runs found in real words and brands, so they
+// stop emitting Pribm or Koyrm; real-word strategies may have one odd join.
+// Plenty of attempts remain (25 per name), so this costs variety, not count.
+if(unseenTrigrams(name).length>(isReal?1:0))continue;
 if(seen.has(lo)||recentCache.has(lo))continue;
 // Phonetic dedupe — within this batch only, skip for real-word strategies
 if(!isReal){
@@ -2052,7 +2059,7 @@ const oneIn=f=>f<=0?'none':f>=0.5?`${Math.round(f*100)}%`:`1 in ${Math.round(1/f
 const sold=est&&est.n
 ?`<div class="resale-top"><span class="resale-lbl">Similar names sold</span><span class="resale-conf conf-${est.confidence}" title="${est.confidence==='medium'?'Based on sales of names sharing a word with this one':'Based only on names of the same shape and length'}">${est.confidence} confidence</span></div>
 <div class="resale-price">${usd(est.median)} <span class="resale-sub">median sale</span></div>
-<div class="resale-band">Half sold for ${usd(est.p25)}–${usd(est.p75)} · ${oneIn(est.over1k)} reached $1k · ${est.n.toLocaleString()} sales of ${est.what}${est.shape==='dictionary'?`. Single-word ${est.tld} names are almost never free to register, so this is what it costs to buy one, not what a new registration earns.`:''}</div>`
+<div class="resale-band">Half sold for ${usd(est.p25)}–${usd(est.p75)} · ${oneIn(est.over1k)} reached $1k · ${est.n.toLocaleString()} sales of ${est.what}${est.shape==='dictionary'?`. Single-word ${est.tld} names are almost never free to register, so this is what it costs to buy one, not what a new registration earns.`:domainStr.length<=7&&est.tld==='.com'?'. Every 3-letter .com is already registered, so this is what it costs to buy one, not what a new registration earns.':''}</div>`
 :`<div class="resale-top"><span class="resale-lbl">Similar names sold</span></div>
 <div class="resale-band">Too few reported sales of names like this to give a figure.</div>`;
 const bits=[r.archetypeLabel,`${r.syllables} syl`,`${r.length} chars`,`radio ${r.radio.score}`];

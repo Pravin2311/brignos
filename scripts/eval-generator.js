@@ -3,7 +3,7 @@
  * Benchmark for the name generator's local engine. Runs the engine from
  * index.html headless (no browser, no AI, no domain lookups) and reports, per
  * generation mode:
- *   - gate:     mean 21-signal gate score, and the share Strict would keep
+ *   - gate:     mean gate score, and the share Strict would keep
  *   - overall:  mean overall score
  *   - radio:    mean radio-test score (can a listener spell it?)
  *   - stutter:  share of names with repeated letter patterns (Toruu, Vokoo)
@@ -85,7 +85,7 @@ const mean = xs => xs.reduce((a, b) => a + b, 0) / Math.max(1, xs.length);
 const pct = (k, n) => Math.round(1000 * k / Math.max(1, n)) / 10;
 
 (async () => {
-  await vm.runInContext(`Promise.all([loadAftermarketIntel(), typeof loadCoinedNames === 'function' ? loadCoinedNames() : null])`, ctx);
+  await vm.runInContext(`Promise.all(['loadAftermarketIntel', 'loadCoinedNames', 'loadSpellingTrigrams', 'loadSalesComps'].map(f => typeof globalThis[f] === 'function' ? globalThis[f]() : null))`, ctx);
   ctx.__industry = INDUSTRY;
   const generate = vm.runInContext(`(mode, n) => {
     document.getElementById('genMode').value = mode;
