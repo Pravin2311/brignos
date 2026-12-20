@@ -9,7 +9,7 @@
 apple google amazon microsoft meta stripe figma notion linear vercel anthropic openai slack zoom dropbox github shopify salesforce hubspot atlassian twilio datadog snowflake palantir crowdstrike okta cloudflare mongodb confluent databricks airbnb uber lyft doordash robinhood coinbase plaid brex ramp rippling lattice workday servicenow zendesk intercom segment amplitude mixpanel sentry wiz vanta lacework snyk supabase cursor replit anduril discord
 adobe autodesk cisco dell intel nvidia oracle samsung sony panasonic philips siemens toshiba hitachi lenovo
 huawei xiaomi oppo vivo oneplus nokia ericsson motorola qualcomm broadcom ibm hp xerox kodak canon nikon
-fujifilm epson garmin logitech netgear linksys sandisk seagate kingston micron amd arm asml tsmc sap
+fujifilm lumix epson garmin logitech netgear linksys sandisk seagate kingston micron amd arm asml tsmc sap
 workday intuit quickbooks paypal venmo zelle klarna afterpay revolut monzo sofi
 nubank adyen wix squarespace godaddy namecheap mailchimp canva trello jira asana monday clickup airtable
 miro loom calendly docusign zapier hootsuite semrush ahrefs yelp tinder bumble hinge grindr reddit pinterest
