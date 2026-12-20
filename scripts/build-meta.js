@@ -18,7 +18,7 @@ const PAGES = {
   'index.html': {
     url: '/',
     title: 'autoDNG — Advanced Brand Name Generator with Live Domain Checks',
-    desc: 'Generate brandable startup names with a 12-strategy combinatorial engine and 19-signal quality gates, then check domain availability live. Free, runs in your browser.',
+    desc: 'Generate brandable startup names with a 14-strategy combinatorial engine and 21-signal quality gates, then check domain availability live. Free, runs in your browser.',
   },
   'domains.html': {
     url: '/domains.html',

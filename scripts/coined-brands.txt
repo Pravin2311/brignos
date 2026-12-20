@@ -1,0 +1,26 @@
+# Coined brand names: the style the generator's "Learned" strategy imitates.
+# build-coined-names.js trains a letter model on these (weighted up) plus the
+# English word list, then rejects any output too close to one of them.
+acer acorns advil adyen agoda airbnb airbyte airtable akamai alibaba allbirds amazon amgen amplitude ansible
+arc asana asos asus atlassian audi babbel badoo baidu bayer binance bing biogen bitbucket bombas boohoo bosch
+brave brex brooklinen bumble calendly canva casper census cheerios chegg chewy chipotle cisco claritin
+clickhouse clickup clorox coda consul coursera danone databricks datadog dbt debian deel deliveroo deno depop
+docker docusign doritos dove drata drift dropbox druid dunkin dunzo duolingo dyson ebay egnyte elastic envoy
+epicor etoro etsy everlane evernote expedia expensify fanta farfetch fastly fedora feeld fendi figma fitbit
+fivetran flink flipkart fluentd framer freshdesk freshworks front fullstory fundbox gainsight garmin
+genentech gitlab glossier glovo gojek google gopuff gorgias grab grafana grailed grindr grubhub gucci gusto
+hadoop heap helpscout hermes heroku hightouch hinge honeycomb hotjar huawei hubspot huggies hulu ikea
+illumina infor instacart intel intercom istio jaeger jamf jira kabbage kafka kahoot kajabi kandji kayak
+kibana kiva klarna kleenex kodak kubernetes kustomer lacework lancome lazada lego lendio lenovo linear
+linkerd lipton logstash loom lyft lysol medtronic meesho mercari miele miro mixpanel moderna monzo mozilla
+mullvad myntra navan naver nespresso nestle netlify nikon nivea nokia nomad noom notion novartis nuro nuxt
+nykaa okta opera oppo oreo otto oura overstock pampers patreon payhawk paypal paytm peloton pendo pepsi
+pfizer philips pinot pinterest plaid pleo polestar poshmark postman prada presto pringles prisma proton
+pulsar pulumi purina qualtrics quizlet quora rakuten rappi raya raycast razorpay readdle realme reddit redis
+regeneron retool revolut rivian roche roku roomba rudder sanofi segment sentry sephora shein shopee shopify
+siemens skype snapchat snowflake snyk solana sonos spark spendesk splunk spotify sprite ssense starbucks
+stockx strava stryker subway supabase superhuman svelte swiggy tableau tagged tanium teladoc telegram temu
+tencent terraform tiktok tinder tines todoist tokopedia trello trino trivago tumblr tutanota twilio twitch
+tylenol uber ubuntu udemy ulta uniqlo uniswap vagrant vanta vault venmo vercel viber vimeo vinted vite vivo
+vrbo wayfair waymo wealthfront webflow webull wendys whoop workday xero xerox xiaomi yahoo yandex yelp
+zalando zapier zappos zara zelle zendesk zillow zipkin zocdoc zoho zomato zoosk zoox zopa zuora zyrtec
