@@ -1584,6 +1584,54 @@ const pool=maxLen<=6?coinedShort:coinedNames;
 if(!pool?.length)return gCVCV();                  // fall back until the pool loads
 return pool[Math.floor(Math.random()*pool.length)];
 }
+// Strategy 16 — your taste: new names built from the parts of names liked
+// with 👍. Ranking (tasteScore) can only pick among names some strategy made;
+// this makes more of the kind that was liked, e.g. -ix endings, which other
+// strategies rarely produce. Real-word likes are split where two bank words
+// meet and recombined (Deepvault + Truegrove -> Deepgrove); invented likes
+// are spliced, given a new start, or changed by one sound.
+let tasteBankWords=null;
+function tasteSplit(w){
+if(!tasteBankWords)tasteBankWords=new Set([...W_TECH,...W_ACTION,...W_NATURE,...W_QUALITY,...W_OBJECT,...W_ANIMAL].map(x=>x.toLowerCase()));
+for(let i=3;i<=w.length-3;i++){const h=w.slice(0,i),t=w.slice(i);if(tasteBankWords.has(h)&&tasteBankWords.has(t))return[h,t];}
+return null;
+}
+function gTaste(){
+const likedVotes=[...feedback.values()].filter(v=>v.vote>0);
+if(!likedVotes.length)return gLearned(11);
+const clean=v=>v.name.toLowerCase().replace(/[^a-z]/g,'');
+const va=pick(likedVotes),a=clean(va),b=clean(pick(likedVotes));
+const liked=likedVotes.map(clean);
+const sa=tasteSplit(a);
+if(sa){
+// Keep one half of a liked compound; the other half comes from another
+// liked compound, or failing that from the same word bank family.
+const sb=tasteSplit(b);
+const other=sb&&b!==a?sb:[pick([...W_QUALITY,...W_NATURE,...W_TECH]),pick([...W_OBJECT,...W_NATURE,...W_ANIMAL])];
+return Math.random()<0.5?sa[0]+other[1]:other[0]+sa[1];
+}
+// A liked real-word name that does not split (Seedio, Summit): make more
+// from the strategy that made it rather than bending it into an invented name.
+const SAME={geonature:gGeoNature,resale:gResale,animal:gAnimal,mythic:gMythic,compound:gCompound,portmanteau:gPortmanteau,
+// The word list loads only in Dictionary mode; votes carry across modes.
+dictionary:()=>englishWordList?.length?gDictionary():gCompound()};
+if(SAME[va.strategy])return SAME[va.strategy]();
+const V='aeiouy',r=Math.random();
+if(r<0.35&&a!==b){                                   // start of one + end of another
+const i=2+Math.floor(Math.random()*Math.max(1,a.length-3));
+const j=1+Math.floor(Math.random()*Math.max(1,b.length-2));
+return a.slice(0,i)+b.slice(j);
+}
+if(r<0.7){                                           // a new start on a liked ending
+const end=a.slice(-(2+Math.floor(Math.random()*2)));
+const start=Math.random()<0.5&&coinedNames?.length?pick(coinedNames).slice(0,2+Math.floor(Math.random()*3)):pick(ONS)+pick(NUC1);
+return start+end;
+}
+const w=a.split('');                                 // one sound changed
+const idx=Math.floor(Math.random()*w.length);
+w[idx]=V.includes(w[idx])?pick('aeiou'):pick('bdfgklmnprstvz');
+return w.join('');
+}
 // Mode → strategy weighting (strategy fn, weight)
 function buildStrategyDeck(mode,style,kws){
 // Every other strategy can emit non-words, so style boosts must not apply here.
@@ -1591,7 +1639,7 @@ if(mode==='dictionary')return[{fn:gDictionary,strategy:'dictionary'}];
 const S={syllabic:gSyllabic,cvcv:gCVCV,atomic:gAtomic,rootblend:gRootBlend,prefixed:gPrefixed,
 compound:gCompound,animal:gAnimal,portmanteau:gPortmanteau,mutation:gMutation,
 keyword:()=>gKeyword(kws),mythic:gMythic,geonature:gGeoNature,resale:gResale,
-learned:()=>gLearned(11),learnedshort:()=>gLearned(6)};
+learned:()=>gLearned(11),learnedshort:()=>gLearned(6),taste:gTaste};
 // Portmanteau dropped to 1 everywhere: in a blind check only ~1 in 3 of its
 // blends read as a real brand (Weble, Sault) against Fldix, Leeel, Scrarf,
 // yet it filled ~18% of the Real words top 20. Its share went to compounds,
@@ -1620,6 +1668,9 @@ if(style==='consumer'){w.cvcv+=2;w.animal+=2;w.geonature+=1;}
 if(style==='mythic')w.mythic+=4;
 if(style==='scientific'){w.rootblend+=3;w.prefixed+=2;}
 if(kws.length)w.keyword+=2;
+// Grows with the number of likes; absent until something is liked.
+let likes=0;for(const v of feedback.values())if(v.vote>0)likes++;
+w.taste=likes?Math.min(6,2+Math.floor(likes/2)):0;
 const deck=[];
 for(const[k,n]of Object.entries(w)){
 const fn=S[k],copies=Math.round(n*2*strategyFeedback(k));
@@ -1715,7 +1766,7 @@ document.querySelectorAll('.fb-btn.on').forEach(b=>b.classList.remove('on'));
 paintFeedbackSummary();showToast('Feedback cleared');
 }
 const STRAT_LABEL={syllabic:'Phonotactic',cvcv:'CVCV',atomic:'Atomic',rootblend:'Latin/Greek',prefixed:'Prefixed',
-compound:'Compound',animal:'Animal+Word',portmanteau:'Portmanteau',mutation:'Mutation',keyword:'Keyword',mythic:'Mythic',geonature:'Geo/Nature',resale:'Resale-grade',dictionary:'Dictionary word',learned:'Learned coinage',learnedshort:'Learned coinage'};
+compound:'Compound',animal:'Animal+Word',portmanteau:'Portmanteau',mutation:'Mutation',keyword:'Keyword',mythic:'Mythic',geonature:'Geo/Nature',resale:'Resale-grade',dictionary:'Dictionary word',taste:'Your taste',learned:'Learned coinage',learnedshort:'Learned coinage'};
 // resale joins the real-word set: it builds from dictionary morphemes, so the
 // looser consonant-run rule and the phonetic-dedupe skip both apply.
 const REAL_STRATS=new Set(['compound','animal','portmanteau','geonature','mythic','resale','dictionary']);
