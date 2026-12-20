@@ -812,6 +812,22 @@ if(W_ALL_REAL.includes(lo))return true;
 if(aftermarketIntel?.dictionary_words?.includes(lo))return true;
 return !!englishWords?.has(lo);
 }
+// Real-word mode promises names that are instantly understood: one known
+// word (dictionary, or the built-in word banks, which include myths), or two
+// of them joined (Stillwater, Foxridge). Credia or Seedo are invented however
+// real their root, so that mode drops them. Uses the common-word list, not
+// Broad, so obscure words cannot sneak a made-up name through.
+function knownWord(lo){
+return W_ALL_REAL.includes(lo)||!!englishData?.words&&(englishCommon||(englishCommon=new Set(englishData.words))).has(lo);
+}
+let englishCommon=null;
+function isUnderstoodName(n,kws=[]){
+const lo=n.toLowerCase(),own=new Set(kws.map(k=>k.toLowerCase()));
+const known=w=>own.has(w)||knownWord(w);
+if(known(lo))return true;
+for(let k=3;k<=lo.length-3;k++)if(known(lo.slice(0,k))&&known(lo.slice(k)))return true;
+return false;
+}
 function isCompound(n){
 const parts=['web','net','tech','cloud','open','fast','smart','next','deep','auto','cross','hyper',
 'super','multi','data','code','pay','ship','flow','hub','base','edge','node','safe','real'];
@@ -1502,6 +1518,16 @@ if(r<0.55)return pick(W_PREFIX)+k;
 if(r<0.8)return k.slice(0,4)+pick(NUC1)+pick(COD_SIMPLE);
 return pick(ONS)+pick(NUC1)+k.slice(0,4);
 }
+// Keyword in real-word mode: the whole keyword joined to a real word
+// (Solarpeak, Trustlegal), not clipped or given an invented ending.
+function gKeywordCompound(kws){
+const ks=kws.map(k=>k.toLowerCase().replace(/[^a-z]/g,'')).filter(k=>k.length>=3&&k.length<=MAX_NAME_LEN-3);
+if(!ks.length)return gCompound();
+const k=pick(ks),room=MAX_NAME_LEN-k.length;
+const pool=[...W_TECH,...W_ACTION,...W_NATURE,...W_QUALITY,...W_OBJECT].filter(w=>w.length<=room&&w!==k);
+if(!pool.length)return k;
+return Math.random()<0.5?k+pick(pool):pick(pool)+k;
+}
 // Strategy 11 — mythic: mythological roots with morphs
 function gMythic(){
 const m=pick(W_MYTH);
@@ -1646,7 +1672,7 @@ function buildStrategyDeck(mode,style,kws){
 if(mode==='dictionary')return[{fn:gDictionary,strategy:'dictionary'}];
 const S={syllabic:gSyllabic,cvcv:gCVCV,atomic:gAtomic,rootblend:gRootBlend,prefixed:gPrefixed,
 compound:gCompound,animal:gAnimal,portmanteau:gPortmanteau,mutation:gMutation,
-keyword:()=>gKeyword(kws),mythic:gMythic,geonature:gGeoNature,resale:gResale,
+keyword:mode==='realword'?()=>gKeywordCompound(kws):()=>gKeyword(kws),mythic:gMythic,geonature:gGeoNature,resale:gResale,
 learned:()=>gLearned(11),learnedshort:()=>gLearned(6),taste:gTaste};
 // Portmanteau dropped to 1 everywhere: in a blind check only ~1 in 3 of its
 // blends read as a real brand (Weble, Sault) against Fldix, Leeel, Scrarf,
@@ -1676,6 +1702,8 @@ if(style==='consumer'){w.cvcv+=2;w.animal+=2;w.geonature+=1;}
 if(style==='mythic')w.mythic+=4;
 if(style==='scientific'){w.rootblend+=3;w.prefixed+=2;}
 if(kws.length)w.keyword+=2;
+// Real-word mode has no keyword fallback worth its slot: it would only repeat compound.
+if(mode==='realword'&&!kws.length)w.keyword=0;
 // Grows with the number of likes; absent until something is liked.
 let likes=0;for(const v of feedback.values())if(v.vote>0)likes++;
 w.taste=likes?Math.min(6,2+Math.floor(likes/2)):0;
@@ -1807,6 +1835,7 @@ if(!checkNeg(name).safe)continue;
 // stop emitting Pribm or Koyrm; real-word strategies may have one odd join.
 // Plenty of attempts remain (25 per name), so this costs variety, not count.
 if(unseenTrigrams(name).length>(isReal?1:0))continue;
+if(mode==='realword'&&englishData&&!isUnderstoodName(name,kws))continue;
 if(seen.has(lo)||recentCache.has(lo))continue;
 // Phonetic dedupe — within this batch only, skip for real-word strategies
 if(!isReal){
@@ -1916,6 +1945,7 @@ try{
 const dictOnly=genMode==='dictionary';
 // Dictionary mode always searches until it finds free domains.
 const hunting=dictOnly||availOnly;
+if(genMode==='realword')await loadEnglishData(); // for isUnderstoodName; without it the filter is skipped
 if(dictOnly&&!await loadEnglishWords())throw new Error('Could not load the dictionary word list. Check your connection and try again.');
 const dictRule='Every name MUST be one real English dictionary word, spelled exactly as in a dictionary: no invented words, compounds, altered spellings, proper nouns, plurals or verb forms.';
 let candidates=[];

@@ -85,7 +85,7 @@ const mean = xs => xs.reduce((a, b) => a + b, 0) / Math.max(1, xs.length);
 const pct = (k, n) => Math.round(1000 * k / Math.max(1, n)) / 10;
 
 (async () => {
-  await vm.runInContext(`Promise.all(['loadAftermarketIntel', 'loadCoinedNames', 'loadSpellingTrigrams', 'loadSalesComps'].map(f => typeof globalThis[f] === 'function' ? globalThis[f]() : null))`, ctx);
+  await vm.runInContext(`Promise.all(['loadEnglishData', 'loadAftermarketIntel', 'loadCoinedNames', 'loadSpellingTrigrams', 'loadSalesComps'].map(f => typeof globalThis[f] === 'function' ? globalThis[f]() : null))`, ctx);
   ctx.__industry = INDUSTRY;
   const generate = vm.runInContext(`(mode, n) => {
     document.getElementById('genMode').value = mode;
