@@ -10,17 +10,17 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="autoDNG">
 <meta property="og:title" content="autoDNG — Advanced Brand Name Generator with Live Domain Checks">
-<meta property="og:description" content="Generate brandable startup names with a 12-strategy combinatorial engine and 19-signal quality gates, then check domain availability live. Free, runs in your browser.">
+<meta property="og:description" content="Generate brandable startup names with a 14-strategy combinatorial engine and 21-signal quality gates, then check domain availability live. Free, runs in your browser.">
 <meta property="og:url" content="https://autodng.com/">
 <meta property="og:image" content="https://autodng.com/img/og-cover.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="autoDNG — Advanced Brand Name Generator with Live Domain Checks">
-<meta name="twitter:description" content="Generate brandable startup names with a 12-strategy combinatorial engine and 19-signal quality gates, then check domain availability live. Free, runs in your browser.">
+<meta name="twitter:description" content="Generate brandable startup names with a 14-strategy combinatorial engine and 21-signal quality gates, then check domain availability live. Free, runs in your browser.">
 <meta name="twitter:image" content="https://autodng.com/img/og-cover.png">
 <!-- autodng:meta:end -->
-<meta name="description" content="AI brand name generator with 18-signal quality gate, VC DNA, sound symbolism, TM proximity, and live RDAP domain checks.">
+<meta name="description" content="AI brand name generator with 21-signal quality gate, VC DNA, sound symbolism, TM proximity, and live RDAP domain checks.">
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist+Mono:wght@300;400;500&family=Geist:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <link rel="icon" type="image/png" sizes="32x32" href="img/favicon-32x32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="img/favicon-16x16.png">
@@ -85,11 +85,11 @@ PAGE: GENERATOR
 <section class="hero">
 <div>
 <h1>Names that get<br><em>funded.</em><br>Domains that close.</h1>
-<p>The most intelligence-dense brand name generator on the planet. A 12-strategy combinatorial engine with billions of unique name permutations — brandables, real-word compounds, classical roots, portmanteaus, and aftermarket-grade acquisitions. Every name passes an adaptive 19-signal quality gate with zero repeats across sessions.</p>
+<p>The most intelligence-dense brand name generator on the planet. A 14-strategy combinatorial engine with billions of unique name permutations — brandables, real-word compounds, classical roots, portmanteaus, and aftermarket-grade acquisitions. Every name passes an adaptive 21-signal quality gate with zero repeats across sessions.</p>
 
 <div class="badges">
 <span class="badge">12 generation strategies</span><span class="badge">Billions of permutations</span>
-<span class="badge">19-signal adaptive gate</span><span class="badge">Aftermarket score</span>
+<span class="badge">21-signal adaptive gate</span><span class="badge">Aftermarket score</span>
 <span class="badge">TM proximity</span><span class="badge">Sound symbolism</span>
 <span class="badge">Global neg. meaning</span><span class="badge">Competitor exclusion</span>
 <span class="badge">VC portfolio DNA</span><span class="badge">Zero-repeat cache</span>
@@ -118,10 +118,10 @@ PAGE: GENERATOR
 </div>
 
 <div class="chips">
-<div class="chip"><span class="cdot" style="background:var(--lime)"></span>12-strategy combinatorial engine<span class="cval">~10¹⁴ combos</span></div>
+<div class="chip"><span class="cdot" style="background:var(--lime)"></span>14-strategy combinatorial engine<span class="cval">~10¹⁴ combos</span></div>
 <div class="chip"><span class="cdot" style="background:var(--teal)"></span>Aftermarket acquisition scoring<span class="cval">NameBio DNA</span></div>
 <div class="chip"><span class="cdot" style="background:var(--amber)"></span>.com .co .ai .io .xyz .si — RDAP live<span class="cval">6 TLDs</span></div>
-<div class="chip"><span class="cdot" style="background:var(--purple)"></span>19-signal adaptive quality gate<span class="cval">No good name lost</span></div>
+<div class="chip"><span class="cdot" style="background:var(--purple)"></span>21-signal adaptive quality gate<span class="cval">No good name lost</span></div>
 <div class="chip"><span class="cdot" style="background:var(--rose)"></span>Zero-repeat cross-session cache<span class="cval">20k memory</span></div>
 <div class="chip"><span class="cdot" style="background:var(--teal)"></span>Chain-of-thought 2-turn pipeline<span class="cval">CoT</span></div>
 </div>
@@ -211,7 +211,7 @@ PAGE: GENERATOR
 <div class="field">
 <label>Generation Mode</label>
 <select id="genMode" onchange="syncWordQuality()">
-<option value="everything">🌌 Everything — all 12 strategies</option>
+<option value="everything">🌌 Everything — all 14 strategies</option>
 <option value="aftermarket">💼 Aftermarket Hunter — acquisition-grade</option>
 <option value="brandable">✨ Brandables — invented phonetics</option>
 <option value="realword">📖 Real-word & compounds</option>
@@ -239,9 +239,10 @@ PAGE: GENERATOR
 <label>Gate Strictness</label>
 <select id="gateMode">
 <option value="adaptive" selected>⚖️ Adaptive — rank, never discard good names</option>
-<option value="strict">🔒 Strict — hard 18-signal cutoff</option>
+<option value="strict">🔒 Strict — drop names that miss key signals</option>
 <option value="loose">🌊 Loose — surface everything possible</option>
 </select>
+<label class="chkrow" id="availOnlyWrap"><input type="checkbox" id="availOnly"><span>Only show names with a free domain (slower)</span></label>
 </div>
 </div>
 </div>
@@ -322,9 +323,9 @@ PAGE: GENERATOR
 <div class="empty">
 <div class="eicon">◈</div>
 <div class="etitle">Configure &amp; generate</div>
-<div class="esub">Select an industry, generation mode, VC DNA fingerprint, and funding stage. The 12-strategy combinatorial engine generates from a permutation space of trillions — brandables, real-word compounds, classical roots, portmanteaus, and aftermarket acquisitions — with a zero-repeat cache so you never see the same name twice.</div>
+<div class="esub">Select an industry, generation mode, VC DNA fingerprint, and funding stage. The 14-strategy combinatorial engine generates from a permutation space of trillions — brandables, real-word compounds, classical roots, portmanteaus, and aftermarket acquisitions — with a zero-repeat cache so you never see the same name twice.</div>
 <div class="efeats">
-<span class="efeat">12 strategies</span><span class="efeat">19-signal adaptive gate</span>
+<span class="efeat">14 strategies</span><span class="efeat">21-signal adaptive gate</span>
 <span class="efeat">Aftermarket score</span><span class="efeat">TM proximity</span>
 <span class="efeat">Sound symbolism</span><span class="efeat">Competitor exclusion</span>
 <span class="efeat">Spellability</span><span class="efeat">Global safety</span>
@@ -342,7 +343,7 @@ PAGE: PREMIUM DOMAINS
 <!-- Hero -->
 <div class="premium-hero">
 <h2>Premium Domain<br><em>Marketplace</em></h2>
-<p>Curated high-value domains scored by brandability, investor appeal, and market trend fit. Every domain pre-analyzed with our 18-signal engine.</p>
+<p>Curated high-value domains scored by brandability, investor appeal, and market trend fit. Every domain pre-analyzed with our 21-signal engine.</p>
 <div class="naming-consult-highlight">
     <span class="consult-icon">🎯</span>
     <span>
@@ -584,7 +585,7 @@ PAGE: TOOLS
 </div></div>
 <div class="modal" id="nokeyModal"><div class="mc">
 <div class="mt">⚠️ No API Key Detected</div>
-<div class="ms">Without an API key, names use the <strong>local combinatorial engine only</strong> — 12 strategies, billions of permutations, but no AI taglines, origin stories, or pitch lines.<br><br><span style="color:var(--amber)">A free Groq or Gemini key adds AI enrichment on top.</span></div>
+<div class="ms">Without an API key, names use the <strong>local combinatorial engine only</strong> — 14 strategies, billions of permutations, but no AI taglines, origin stories, or pitch lines.<br><br><span style="color:var(--amber)">A free Groq or Gemini key adds AI enrichment on top.</span></div>
 <div class="mact">
 <a class="mb s" href="/settings.html?from=index.html" style="text-decoration:none;text-align:center">Add Key First</a>
 <button class="mb p" onclick="closeModal('nokeyModal');go(true)">Generate Locally</button>
@@ -597,7 +598,7 @@ PAGE: TOOLS
   <div class="footer-inner">
     <div class="footer-brand">
       <h3>auto<em>DNG.com</em></h3>
-      <p>The world's most advanced AI brand name generator and domain valuation engine. Powered by a 12-strategy combinatorial engine, 19-signal adaptive quality gates, VC naming DNA, and live RDAP domain checks.</p>
+      <p>The world's most advanced AI brand name generator and domain valuation engine. Powered by a 14-strategy combinatorial engine, 21-signal adaptive quality gates, VC naming DNA, and live RDAP domain checks.</p>
       <div class="footer-socials">
         <a href="https://twitter.com/autodng" target="_blank" rel="noopener" aria-label="Twitter">𝕏</a>
         
@@ -708,7 +709,9 @@ cosmic:           {lets:'rlvxnmz',  inds:['Space & Satellite','Crypto & Web3','A
 const NEGROOTS = ['mord','tot','krank','gift','faul','dreck','übel','böse','mal','mort','laid','triste','peur','honte',
 'feo','loco','muerto','mierda','odio','shi','ku','aku','baka','dame','yami','mara','bura','mau','feio','lixo',
 'kill','die','dead','sick','evil','hate','hell','damn','fart','shit','ass','crap','turd','cock','dick','cunt',
-'slut','rape','gore','puke','wank','twat','slag','knob','piss','anus','scum','nazi'];
+'slut','rape','gore','puke','wank','twat','slag','knob','piss','anus','scum','nazi',
+// Phonetic spellings the syllable engine can assemble (Fuker came out top-ranked).
+'fuck','fuk','fuq','phuk','fck','bitch','biatch','nigg','whore','fag','porn','penis','vagin','dildo','jizz','tits','boob','pedo','kkk'];
 // ── TM brands phonetic pool ────────────────────────────────────────────
 const TMBRANDS = ['apple','google','amazon','microsoft','meta','stripe','figma','notion','linear','vercel','anthropic',
 'openai','slack','zoom','dropbox','github','shopify','salesforce','hubspot','atlassian','twilio','datadog',
@@ -730,7 +733,7 @@ scientific:'Classical Latin/Greek roots, scientific credibility. Ref: Illumina, 
 };
 const TLDMAP = {mix:['.com','.co','.ai','.io','.xyz','.si'],com:['.com'],ai:['.ai'],io:['.io'],co:['.co'],xyz:['.xyz'],si:['.si']};
 // ═══════════════════════════════════════════════════════════════════════
-// MEGA COMBINATORIAL LIBRARIES — word banks powering 12 strategies.
+// MEGA COMBINATORIAL LIBRARIES — word banks powering 14 strategies.
 // Phonotactic space alone: ~56 onsets × ~31 nuclei × ~40 codas per
 // syllable ≈ 69k syllables → 2-syllable space ≈ 4.8 BILLION, 3-syllable
 // space ≈ 3.3 × 10¹⁴. Plus root/compound/portmanteau/mutation spaces.
@@ -798,7 +801,15 @@ const DICT_COMMON=['cloud','data','sync','flow','core','labs','tech','app','web'
 function isInventedWord(n){
 const lo=n.toLowerCase().replace(/[^a-z]/g,'');
 if(DICT_COMMON.some(w=>lo===w||lo===w+'s'))return false;
+if(isRealWord(lo))return false;
 return /[aeiou]/i.test(lo)&&!DICT_COMMON.includes(lo)&&lo.length>=4&&lo.length<=10;
+}
+// Whole real word, from the engine's banks, the resale model or (when loaded)
+// the dictionary list.
+function isRealWord(lo){
+if(W_ALL_REAL.includes(lo))return true;
+if(aftermarketIntel?.dictionary_words?.includes(lo))return true;
+return !!englishWords?.has(lo);
 }
 function isCompound(n){
 const parts=['web','net','tech','cloud','open','fast','smart','next','deep','auto','cross','hyper',
@@ -846,13 +857,17 @@ return{score:Math.max(15,Math.min(100,Math.round(score))),factors};
 function getSpell(n){
 let score=100;const traps=[];
 if(/ph/.test(n)){score-=18;traps.push('ph→heard as f');}
-if(/[ck]/.test(n)){score-=7;traps.push('k/c ambiguity');}
+// Only a soft c (ce/ci/cy, heard as s) or a doubled ck/kk/cc is a real trap;
+// penalising every c or k hit about half of all names.
+if(/c[eiy]/i.test(n)){score-=7;traps.push('soft c (heard as s)');}
+if(/ck|kk|cc/i.test(n)){score-=4;traps.push('ck/kk spelling');}
 if(/^[sz]/i.test(n)){score-=5;traps.push('s/z start');}
 if(/x/i.test(n)){score-=10;traps.push('x varies');}
 if(/kn|gn|wr|mb/.test(n)){score-=22;traps.push('silent letter');}
 if(/(.)\1/.test(n)){score-=8;traps.push('double letter');}
 if(/ie|ei|ae|oe/.test(n)){score-=8;traps.push('vowel digraph');}
-if(/^[^aeiou][aeiou][^aeiou][aeiou]/i.test(n))score+=20;
+// No CVCV bonus here: the rhythm is already rewarded in pronounce and memory,
+// and counting it in four scores let Buvut outrank Decora.
 return{score:Math.max(25,Math.min(100,Math.round(score))),traps};
 }
 function getGlobal(n){
@@ -863,7 +878,6 @@ if(n.length>12)score-=15;
 if(/[qxz]{2,}/i.test(n))score-=15;
 const prn=getPronounce(n);
 score=Math.round(score*(prn.score/100));
-if(/^[^aeiou][aeiou][^aeiou][aeiou]/i.test(n))score+=8;
 if(/[aeiou]$/i.test(n))score+=6;
 return Math.max(25,Math.min(100,score));
 }
@@ -946,7 +960,7 @@ return{score:Math.max(15,Math.min(100,Math.round(s))),factors,twoWord};
 }
 // ═══════════════════════════════════════════════════════════════════════
 // AFTERMARKET APPRAISAL — layered ON TOP of getAftermarket() above, which
-// still feeds the 19-signal gate. This adds what that score cannot express:
+// still feeds the 21-signal gate. This adds what that score cannot express:
 // the radio test, buyer-pool breadth, an archetype-bounded price band, and a
 // flip score that discounts value by whether the .com is actually obtainable.
 // ═══════════════════════════════════════════════════════════════════════
@@ -970,7 +984,10 @@ englishWords=new Set(englishWordList);
 return englishWords;
 }
 function syncWordQuality(){
-document.getElementById('wordQualityWrap').hidden=currentGenMode()!=='dictionary';
+const dict=currentGenMode()==='dictionary';
+document.getElementById('wordQualityWrap').hidden=!dict;
+// Dictionary mode always searches for free domains, so the box would do nothing.
+document.getElementById('availOnlyWrap').hidden=dict;
 }
 async function loadAftermarketIntel(){
 if(aftermarketIntel)return aftermarketIntel;
@@ -1080,15 +1097,18 @@ const prn=getPronounce(name),mem=getMemory(name),spl=getSpell(name);
 const neg=checkNeg(name),tm=getTMRisk(name),comp=getCompRisk(name,industry);
 const snd=getSoundFit(name,industry),vc=VCDNA[vcId]||VCDNA.none;
 const am=getAftermarket(name);
+const radio=radioTestScore(name);
 const sigs=[
-{id:'minlen',   pass:len>=3,                              w:2,label:'Min length ≥3'},
-{id:'maxlen',   pass:len<=MAX_NAME_LEN,                  w:2,label:`Max length ≤${MAX_NAME_LEN}`},
-{id:'nonums',   pass:!/[0-9]/.test(name),                w:2,label:'No numbers'},
-{id:'nohyph',   pass:!name.includes('-'),                w:2,label:'No hyphens'},
-{id:'hasvowel', pass:/[aeiou]/i.test(lo),                w:3,label:'Has vowels'},
-{id:'prononce',  pass:prn.score>=52,                      w:3,label:`Pronounce ≥52 (${prn.score})`},
-{id:'memory',    pass:mem.score>=52,                      w:3,label:`Memory ≥52 (${mem.score})`},
-{id:'spell',     pass:spl.score>=52,                      w:2,label:`Spell ≥52 (${spl.score})`},
+{id:'minlen',   pass:len>=3,                              w:0,label:'Min length ≥3'},
+{id:'maxlen',   pass:len<=MAX_NAME_LEN,                  w:0,label:`Max length ≤${MAX_NAME_LEN}`},
+{id:'nonums',   pass:!/[0-9]/.test(name),                w:0,label:'No numbers'},
+{id:'nohyph',   pass:!name.includes('-'),                w:0,label:'No hyphens'},
+{id:'hasvowel', pass:/[aeiou]/i.test(lo),                w:0,label:'Has vowels'},
+{id:'prononce',  pass:prn.score>=65,                      w:3,label:`Pronounce ≥65 (${prn.score})`},
+{id:'memory',    pass:mem.score>=65,                      w:3,label:`Memory ≥65 (${mem.score})`},
+{id:'spell',     pass:spl.score>=65,                      w:2,label:`Spell ≥65 (${spl.score})`},
+{id:'radio',     pass:radio.score>=80,                    w:3,label:`Radio test ≥80 (${radio.score})`},
+{id:'nostutter', pass:!hasMorphemeStutter(lo),            w:2,label:'No repeated letter pattern'},
 {id:'negsafe',  pass:neg.safe,                           w:4,label:'No global neg. meaning'},
 {id:'tmsafe',   pass:tm.risk!=='HIGH',                   w:4,label:`TM safe (${tm.risk})`},
 {id:'compsafe', pass:comp.safe,                          w:3,label:`Competitor safe (${comp.pct}%)`},
@@ -1097,10 +1117,12 @@ const sigs=[
 {id:'nocluster',pass:!/[^aeiou]{4,}/i.test(lo),          w:2,label:'No 4+ consonant cluster'},
 {id:'soundfit', pass:snd.score>=42,                      w:2,label:`Sound fit (${snd.score})`},
 {id:'sylok',    pass:countSyllables(name)>=1&&countSyllables(name)<=4,w:2,label:'1–4 syllables'},
-{id:'alpha',     pass:/^[a-zA-Z]+$/.test(name),           w:2,label:'Letters only'},
-{id:'unique',    pass:true,                               w:2,label:'Phonetic uniqueness'},
+{id:'alpha',     pass:/^[a-zA-Z]+$/.test(name),           w:0,label:'Letters only'},
+{id:'unique',    pass:true,                               w:0,label:'Phonetic uniqueness'},
 {id:'aftermkt', pass:am.score>=40,                       w:2,label:`Aftermarket ≥40 (${am.score})`},
 ];
+// Weight-0 signals are shown on the card but are enforced before the gate
+// runs, so counting them made every score ~98% and Strict a no-op.
 const tw=sigs.reduce((a,s)=>a+s.w,0);
 const pw=sigs.filter(s=>s.pass).reduce((a,s)=>a+s.w,0);
 return{passed:sigs.filter(s=>s.pass).length,total:sigs.length,gateScore:Math.round((pw/tw)*100),sigs,prn,mem,spl,neg,tm,comp,snd,am};
@@ -1121,20 +1143,29 @@ const len=name.replace(/[^a-z]/gi,'').length;
 let brand=65;
 if(len>=4&&len<=7)brand+=15;else if(len<=3)brand+=20;else if(len>10)brand-=10;
 if(/[aeiou]/i.test(name))brand+=5;
-if(isInventedWord(name))brand+=10;
+// Invention only earns its bonus when it sounds clean; otherwise any random
+// string outscored real words. Real words get their own, smaller bonus.
+const lo=name.toLowerCase();
+if(isInventedWord(name)&&prn.score>=75&&!hasMorphemeStutter(name))brand+=10;
+else if(isRealWord(lo)||am.twoWord)brand+=8;
+const rare=(lo.match(/[xzqj]/g)||[]).length;
+if(rare>=2)brand-=6*(rare-1);
 if(hasClassical(name))brand+=5;
 if(/[^a-z0-9]/i.test(name))brand-=20;
 let kw=50;
+// Two-letter keywords only count as the whole name: as substrings they matched
+// Cobalt (co), Radio (io) and Maid (ai). Longer ones count at either end.
 ['ai','ml','io','co','api','dev','cloud','data','saas','agent','auto','smart','deep','fast','open',
 'ops','sec','fin','bio','geo','lab','hub','app','bot','chat','flow','sync','base','core','edge']
-.forEach(k=>{if(name.toLowerCase()===k)kw+=30;else if(name.toLowerCase().includes(k))kw+=10;});
+.forEach(k=>{if(lo===k)kw+=30;else if(k.length>=3&&lo.length>k.length&&(lo.startsWith(k)||lo.endsWith(k)))kw+=10;});
 let sales=45;
-if(['ai','io','ly','ify','er','ry','al','ic','en','on','in','ix','ex','us','os'].some(e=>name.toLowerCase().endsWith(e)))sales+=15;
+if(['ai','io','ly','ify','er','ry','al','ic','en','on','in','ix','ex','us','os'].some(e=>name.toLowerCase().endsWith(e)))sales+=8;
 if(['auto','open','smart','fast','deep','next','meta','hyper','super','ultra','proto','nano','micro','omni','re','co'].some(s=>name.toLowerCase().startsWith(s)))sales+=12;
 if(len<=6)sales+=15;if(countSyllables(name)<=2)sales+=10;if(hasClassical(name))sales+=8;
+// Rare-letter bonuses (k/q/v/x/z starts, xa/zo) pushed Xafo and Zytio to the top.
 let trend=60;
-if(/^[kqvxz]/i.test(name))trend+=8;if(/[aeiou][kxvz]$/i.test(name))trend+=8;
-if(/[xz][aeiou]/i.test(name))trend+=8;if(isInventedWord(name)&&len>=5&&len<=7)trend+=12;
+if(/[aeiou][kxvz]$/i.test(name))trend+=4;
+if(isInventedWord(name)&&len>=5&&len<=7&&prn.score>=75)trend+=12;
 const tmAdj=tm.risk==='HIGH'?-15:tm.risk==='MEDIUM'?-5:5;
 const sndBonus=snd.match?5:0;
 const brandW=Math.min(100,Math.round(brand*vc.wB*sw.b));
@@ -1147,7 +1178,11 @@ brandW*0.22+memW*0.18+splW*0.12+Math.min(100,kw)*0.12+sales*0.10+gloW*0.10+trend
 // Aftermarket blend — weighted by stage (acquisition) and generation mode
 let wA=sw.a||0.08;
 if(currentGenMode()==='aftermarket')wA=Math.max(wA,0.18);
-const overall=Math.max(20,Math.min(100,Math.round(baseOverall*(1-wA)+am.score*wA)));
+// Radio test: can a listener spell it after hearing it once? x, z, q-without-u
+// and doubled letters fail it, and nothing else in the score penalised them enough.
+const radio=radioTestScore(name).score;
+const stutter=hasMorphemeStutter(name)?10:0;   // Toruu, Vokoo read as typos
+const overall=Math.max(20,Math.min(100,Math.round(baseOverall*(1-wA)+am.score*wA-Math.max(0,90-radio)*0.3-stutter)));
 return{overall,brand:Math.min(100,Math.max(20,Math.round(brand))),
 memorability:Math.min(100,Math.max(20,mem.score)),
 spellability:Math.min(100,Math.max(20,spl.score)),
@@ -1227,7 +1262,7 @@ function paintDomainChip(n, tld, domain) {
       }
 }
 // ═══════════════════════════════════════════════════════════════════════
-// DICTIONARY MODE: SEARCH FOR AVAILABLE WORDS
+// SEARCH FOR AVAILABLE NAMES (Dictionary mode, or "free domain only")
 // ═══════════════════════════════════════════════════════════════════════
 // Roughly 9 in 10 common words are registered on any given TLD, so a batch
 // picked blind can contain nothing to buy. Keep checking until the batch is
@@ -1240,15 +1275,18 @@ const HUNT_FAILS_BEFORE_STOP=12;   // consecutive failed lookups: we are likely 
 // Words already found taken this session, per TLD selection, so that pressing
 // Generate again spends its lookups on new words.
 const huntTaken=new Map();
-function gateDictionaryWord(c,industry,gateMode){
+// Strict keeps roughly the best four in five generated names.
+const STRICT_GATE=90;
+function gateCandidate(c,industry,gateMode){
 const gate=qualityGate(c.name,industry);
 if(!gate.neg.safe||gate.tm.risk==='HIGH')return null;
-if(gateMode==='strict'&&gate.gateScore<50)return null;
+if(gateMode==='strict'&&gate.gateScore<STRICT_GATE)return null;
 return{...c,gate,scores:scoreAll(c.name,industry),_resale:scoreResaleValue(c.name)};
 }
-async function huntAvailableWords(pool,tlds,batch,industry,gateMode){
+async function huntAvailableWords(pool,tlds,batch,industry,gateMode,mode,kw){
+const dictOnly=mode==='dictionary';
 const limit=tlds.length>1?HUNT_LOOKUPS_MIXED:HUNT_LOOKUPS_ONE_TLD;
-const key=tlds.join();
+const key=mode+'|'+tlds.join();
 if(!huntTaken.has(key))huntTaken.set(key,new Set());
 const taken=huntTaken.get(key);
 const isNew=c=>!taken.has(c.name.toLowerCase());
@@ -1258,9 +1296,10 @@ const found=[];
 let lookups=0,words=0,failStreak=0,throttled=false;
 while(found.length<batch&&lookups<limit&&!throttled){
 if(queue.length<HUNT_WORDS_AT_ONCE){
-const more=localGenerate(60,industry,'dictionary','')
+const more=localGenerate(60,industry,mode,dictOnly?'':kw)
 .filter(c=>isNew(c)&&!queued.has(c.name.toLowerCase()))
-.map(c=>gateDictionaryWord(c,industry,gateMode)).filter(Boolean);
+.map(c=>gateCandidate(c,industry,gateMode)).filter(Boolean)
+.sort(rankCompare(dictOnly,mode==='aftermarket'));
 more.forEach(c=>queued.add(c.name.toLowerCase()));
 queue.push(...more);
 if(!queue.length)break;
@@ -1281,23 +1320,36 @@ if(free){c.tld=free;found.push(c);}
 else if(!Object.values(c.domains).includes('unknown'))taken.add(lo);
 }));
 const pct=Math.max(found.length/batch,lookups/limit);
-setProgress(Math.min(99,80+Math.round(pct*19)),`Searching for available words: ${words} checked, ${found.length} free…`);
+setProgress(Math.min(99,80+Math.round(pct*19)),`Searching for available ${dictOnly?'words':'names'}: ${words} checked, ${found.length} free…`);
 }
-return{found:found.sort((a,b)=>(a.source==='ai')!==(b.source==='ai')?(a.source==='ai'?-1:1):b.scores.overall-a.scores.overall).slice(0,batch),words,throttled};
+return{found:found.sort(rankCompare(dictOnly,mode==='aftermarket')).slice(0,batch),words,throttled};
 }
-function huntSummary(res,tlds,batch){
+// Final ranking, shared by the normal pipeline and the availability search.
+// Dictionary mode: random words have no industry fit, so they never outrank the
+// AI's picks. Aftermarket Hunter: rank on flip potential — brand value
+// discounted by whether the .com is realistically obtainable.
+function rankCompare(dictOnly,amMode){
+return(a,b)=>{
+if(dictOnly&&(a.source==='ai')!==(b.source==='ai'))return a.source==='ai'?-1:1;
+if(amMode&&a._resale&&b._resale)return (b._resale.flipScore-a._resale.flipScore)||(b.scores.overall-a.scores.overall);
+return (b.scores.overall-a.scores.overall)||(b.gate.gateScore-a.gate.gateScore);
+};
+}
+function huntSummary(res,tlds,batch,dictOnly){
 const list=tlds.join(', ');
 const n=res.found.length;
-let msg=`Checked <strong>${res.words}</strong> dictionary words on ${list} and found <strong>${n}</strong> available.`;
+const what=dictOnly?'dictionary words':'names';
+let msg=`Checked <strong>${res.words}</strong> ${what} on ${list} and found <strong>${n}</strong> available.`;
 if(res.throttled)msg+=' The search stopped early because domain registries stopped answering, so wait a minute before trying again.';
 else if(n<batch)msg+=' The search limit was reached. Press Generate to check more words.';
-if(n<batch&&tlds.length===1&&tlds[0]==='.com')msg+=' Free .com dictionary words are very rare, so .si, .xyz, .io or Mixed TLDs will find far more.';
+if(n<batch&&tlds.length===1&&tlds[0]==='.com')msg+=` Free .com ${what} are ${dictOnly?'very ':''}rare, so .si, .xyz, .io or Mixed TLDs will find far more.`;
 if(n)msg+=' <strong>Confirm at a registrar before relying on a name:</strong> registries can reserve words or charge premium prices without showing it in this check.';
+if(!dictOnly&&n<batch&&!res.throttled)msg+=' Invented names (Brandables, Atomic) are free far more often than real words.';
 if(n&&tlds.includes('.co'))msg+=' .co has no public registry lookup, so .co results come from DNS only and are less reliable.';
 return msg;
 }
 // ═══════════════════════════════════════════════════════════════════════
-// MEGA COMBINATORIAL GENERATOR — 12 STRATEGIES · ~10^14 PERMUTATION SPACE
+// MEGA COMBINATORIAL GENERATOR — 14 STRATEGIES · ~10^14 PERMUTATION SPACE
 // ═══════════════════════════════════════════════════════════════════════
 function pick(s){return s[Math.floor(Math.random()*s.length)];}
 function cap(s){return s.charAt(0).toUpperCase()+s.slice(1).toLowerCase();}
@@ -1424,27 +1476,47 @@ return cap(pick(A.dictionary_words));           // always within the cap
 }
 
 function gDictionary(){return cap(pick(englishWordList));}
+// Learned coinages: invented names from a letter model trained on real brand
+// names, built offline by scripts/build-coined-names.js. They sound like brands
+// where the syllable strategies above often produce noise (Kcin, Vecns).
+let coinedNames=null,coinedShort=null;
+async function loadCoinedNames(){
+if(coinedNames)return coinedNames;
+try{
+const r=await fetch('./data/coined-names.json?v=1');
+if(r.ok){coinedNames=(await r.json()).names;coinedShort=coinedNames.filter(n=>n.length<=6);}
+}catch(e){console.warn('coined names unavailable',e);}
+return coinedNames;
+}
+function gLearned(maxLen){
+const pool=maxLen<=6?coinedShort:coinedNames;
+if(!pool?.length)return gCVCV();                  // fall back until the pool loads
+return pool[Math.floor(Math.random()*pool.length)];
+}
 // Mode → strategy weighting (strategy fn, weight)
 function buildStrategyDeck(mode,style,kws){
 // Every other strategy can emit non-words, so style boosts must not apply here.
 if(mode==='dictionary')return[{fn:gDictionary,strategy:'dictionary'}];
 const S={syllabic:gSyllabic,cvcv:gCVCV,atomic:gAtomic,rootblend:gRootBlend,prefixed:gPrefixed,
 compound:gCompound,animal:gAnimal,portmanteau:gPortmanteau,mutation:gMutation,
-keyword:()=>gKeyword(kws),mythic:gMythic,geonature:gGeoNature,resale:gResale};
+keyword:()=>gKeyword(kws),mythic:gMythic,geonature:gGeoNature,resale:gResale,
+learned:()=>gLearned(11),learnedshort:()=>gLearned(6)};
 const MODE_STRATS={
-everything: {syllabic:3,cvcv:3,atomic:2,rootblend:2,prefixed:2,compound:2,animal:1,portmanteau:2,mutation:2,keyword:2,mythic:1,geonature:1,resale:2},
+// learned took most of syllabic/cvcv's share: same job (invented names), far
+// fewer unpronounceable results.
+everything: {syllabic:1,cvcv:2,atomic:2,rootblend:2,prefixed:2,compound:2,animal:1,portmanteau:2,mutation:2,keyword:2,mythic:1,geonature:1,resale:2,learned:3},
 // Aftermarket Hunter now actually generates resale shapes rather than only
 // reweighting the score. atomic dropped 4->2: 4-6 char invented strings are
 // easy to register but sell thin, which is the opposite of this mode's job.
-aftermarket:{syllabic:1,cvcv:2,atomic:2,rootblend:2,prefixed:1,compound:4,animal:1,portmanteau:2,mutation:1,keyword:2,mythic:1,geonature:2,resale:8},
-brandable:  {syllabic:4,cvcv:4,atomic:2,rootblend:2,prefixed:1,compound:0,animal:0,portmanteau:2,mutation:2,keyword:1,mythic:1,geonature:0,resale:0},
+aftermarket:{syllabic:1,cvcv:2,atomic:2,rootblend:2,prefixed:1,compound:4,animal:1,portmanteau:2,mutation:1,keyword:2,mythic:1,geonature:2,resale:8,learned:1},
+brandable:  {syllabic:1,cvcv:2,atomic:2,rootblend:2,prefixed:1,compound:0,animal:0,portmanteau:2,mutation:2,keyword:1,mythic:1,geonature:0,resale:0,learned:6},
 realword:   {syllabic:0,cvcv:0,atomic:0,rootblend:1,prefixed:2,compound:4,animal:3,portmanteau:3,mutation:1,keyword:2,mythic:2,geonature:3,resale:3},
-atomic:     {syllabic:1,cvcv:2,atomic:6,rootblend:1,prefixed:0,compound:0,animal:0,portmanteau:1,mutation:1,keyword:1,mythic:0,geonature:0,resale:0}
+atomic:     {syllabic:1,cvcv:2,atomic:6,rootblend:1,prefixed:0,compound:0,animal:0,portmanteau:1,mutation:1,keyword:1,mythic:0,geonature:0,resale:0,learnedshort:3}
 };
-const w={...(MODE_STRATS[mode]||MODE_STRATS.everything)};
+const w={learned:0,learnedshort:0,...(MODE_STRATS[mode]||MODE_STRATS.everything)};
 // Style boosts layered on top
 if(style==='atomic')w.atomic+=4;
-if(style==='invented'){w.syllabic+=2;w.cvcv+=2;}
+if(style==='invented'){w.learned+=3;w.cvcv+=1;}
 if(style==='compound'){w.compound+=3;w.portmanteau+=2;}
 if(style==='infra'){w.prefixed+=2;w.atomic+=1;}
 if(style==='luxury'){w.cvcv+=2;w.rootblend+=2;}
@@ -1458,7 +1530,7 @@ for(const[k,n]of Object.entries(w)){const fn=S[k];for(let i=0;i<n;i++)deck.push(
 return deck;
 }
 const STRAT_LABEL={syllabic:'Phonotactic',cvcv:'CVCV',atomic:'Atomic',rootblend:'Latin/Greek',prefixed:'Prefixed',
-compound:'Compound',animal:'Animal+Word',portmanteau:'Portmanteau',mutation:'Mutation',keyword:'Keyword',mythic:'Mythic',geonature:'Geo/Nature',resale:'Resale-grade',dictionary:'Dictionary word'};
+compound:'Compound',animal:'Animal+Word',portmanteau:'Portmanteau',mutation:'Mutation',keyword:'Keyword',mythic:'Mythic',geonature:'Geo/Nature',resale:'Resale-grade',dictionary:'Dictionary word',learned:'Learned coinage',learnedshort:'Learned coinage'};
 // resale joins the real-word set: it builds from dictionary morphemes, so the
 // looser consonant-run rule and the phonetic-dedupe skip both apply.
 const REAL_STRATS=new Set(['compound','animal','portmanteau','geonature','mythic','resale','dictionary']);
@@ -1546,14 +1618,14 @@ return JSON.parse(s);
 }catch(e){return null;}
 }
 // ═══════════════════════════════════════════════════════════════════════
-// MAIN GENERATION PIPELINE — adaptive 19-signal gating
+// MAIN GENERATION PIPELINE — adaptive 21-signal gating
 // ═══════════════════════════════════════════════════════════════════════
 async function go(forceLocal=false){
 if(busy)return;
 if(!key&&!forceLocal){openModal('nokeyModal');return;}
 // Guarantee the resale model is loaded before scoring, otherwise a fast click
 // after page load would silently skip every appraisal.
-await loadAftermarketIntel();
+await Promise.all([loadAftermarketIntel(),loadCoinedNames()]);
 const industry=document.getElementById('industry').value;
 const style=document.getElementById('style').value;
 const tldPref=document.getElementById('tld').value;
@@ -1564,6 +1636,7 @@ const strictTld=document.getElementById('strictTld').checked;
 const genMode=currentGenMode();
 const batch=parseInt(document.getElementById('batchSize')?.value||'20',10);
 const gateMode=document.getElementById('gateMode')?.value||'adaptive';
+const availOnly=!!document.getElementById('availOnly')?.checked;
 const tlds=TLDMAP[tldPref]||TLDMAP.mix;
 busy=true;
 const btn=document.getElementById('gbtn');
@@ -1572,13 +1645,15 @@ document.getElementById('gblbl').textContent='Generating…';
 btn.disabled=true;
 const pw=document.getElementById('pw');pw.classList.add('on');
 document.getElementById('results').innerHTML='';
-setProgress(0,'Building intelligence context…',['Competitor exclusion','Sound symbolism','VC DNA','Stage weights','12-strategy engine','Adaptive gate','RDAP Checks']);
+setProgress(0,'Building intelligence context…',['Competitor exclusion','Sound symbolism','VC DNA','Stage weights','14-strategy engine','Adaptive gate','RDAP Checks']);
 try{
 const dictOnly=genMode==='dictionary';
+// Dictionary mode always searches until it finds free domains.
+const hunting=dictOnly||availOnly;
 if(dictOnly&&!await loadEnglishWords())throw new Error('Could not load the dictionary word list. Check your connection and try again.');
 const dictRule='Every name MUST be one real English dictionary word, spelled exactly as in a dictionary: no invented words, compounds, altered spellings, proper nouns, plurals or verb forms.';
 let candidates=[];
-setProgress(10,'Spinning up 12-strategy combinatorial engine…');
+setProgress(10,'Spinning up 14-strategy combinatorial engine…');
 if(key&&!forceLocal){
 // TURN 1: Chain-of-thought reasoning
 setProgress(20,'CoT reasoning pipeline (turn 1)…');
@@ -1644,7 +1719,7 @@ Rules:
 - Each name must feel like it could raise $10M from a top VC OR sell for 5 figures on the aftermarket
 - TLD must be one of: ${tlds.join(', ')}
 ${dictOnly?`- CRITICAL: ${dictRule}`:''}
-${strictTld&&tlds.includes('.com')?'- PRIORITIZE names likely to have .com available (invented words, unusual combinations)':tlds.length===1?`- Every name is for ${tlds[0]}: favor invented words and unusual combinations likely to be unregistered there`:`- Mix TLDs appropriately for industry`}
+${(strictTld||availOnly)&&tlds.includes('.com')?'- PRIORITIZE names likely to have .com available (invented words, unusual combinations)':tlds.length===1?`- Every name is for ${tlds[0]}: favor invented words and unusual combinations likely to be unregistered there`:`- Mix TLDs appropriately for industry`}
 ${steerText?`- CRITICAL STEERING: ${steerText}`:''}`;
 const t2raw=await callAI(t2sys,t2usr);
 stepDone(1);setProgress(55,'Parsing AI candidates…');
@@ -1666,7 +1741,7 @@ source:'ai'
 }
 }
 // Supplement with MEGA local combinatorial pool
-setProgress(62,'12-strategy combinatorial generation…');
+setProgress(62,'14-strategy combinatorial generation…');
 // Dictionary mode: random words only fill gaps, so a small margin is enough to
 // cover names the gate rejects. The final sort ranks the AI's words above them.
 const poolTarget=dictOnly&&candidates.length?batch*2:Math.max(batch*6,120);
@@ -1677,7 +1752,7 @@ candidates=[...candidates,...local];
 topup++;
 if(!local.length)break;
 }
-setProgress(70,'Running 19-signal adaptive gate…');
+setProgress(70,'Running 21-signal adaptive gate…');
 // Gate each unique candidate
 const seen=new Set();
 const gated=[];
@@ -1690,7 +1765,7 @@ c.gate=gate;
 // Hard fails — never let these through in any mode
 const hardFail=!gate.neg.safe||/[0-9]/.test(c.name)||gate.tm.risk==='HIGH';
 if(hardFail)continue;
-if(gateMode==='strict'&&gate.gateScore<50)continue;
+if(gateMode==='strict'&&gate.gateScore<STRICT_GATE)continue;
 // adaptive & loose: keep everything past hard fails — ranking decides
 gated.push(c);
 }
@@ -1702,23 +1777,13 @@ return{...c,scores:sc,_resale:scoreResaleValue(c.name)};
 // Diversity filter — looser for big batches so good names aren't discarded
 const maxFam=batch>20?3:2;
 const diverse=diversityFilter(scored.sort((a,b)=>b.scores.overall-a.scores.overall),maxFam);
-// Final sort: overall, gateScore tiebreak.
-// In Aftermarket Hunter mode rank on flip potential instead — brand value
-// discounted by whether the .com is realistically obtainable, which is the
-// spread a reseller actually earns on.
-const amMode=currentGenMode()==='aftermarket';
-const final=diverse.sort((a,b)=>{
-// Random words have no industry fit, so they never outrank the AI's picks.
-if(dictOnly&&(a.source==='ai')!==(b.source==='ai'))return a.source==='ai'?-1:1;
-if(amMode&&a._resale&&b._resale){
-return (b._resale.flipScore-a._resale.flipScore)||(b.scores.overall-a.scores.overall);
-}
-return (b.scores.overall-a.scores.overall)||(b.gate.gateScore-a.gate.gateScore);
-}).slice(0,dictOnly?undefined:batch);
+// Final sort (see rankCompare). When hunting, keep the whole ranked pool: the
+// search checks it in order and stops once the batch is full.
+const final=diverse.sort(rankCompare(dictOnly,genMode==='aftermarket')).slice(0,hunting?undefined:batch);
 if(!final.length){throw new Error('No names passed the gate. Try "loose" gate mode or different parameters.');}
-if(dictOnly){
-stepDone(2);setProgress(80,'Searching for available words…');
-const hunt=await huntAvailableWords(final,tlds,batch,industry,gateMode);
+if(hunting){
+stepDone(2);setProgress(80,`Searching for available ${dictOnly?'words':'names'}…`);
+const hunt=await huntAvailableWords(final,tlds,batch,industry,gateMode,genMode,kw);
 for(const f of hunt.found)recentCache.add(f.name.toLowerCase());
 saveRecentCache();
 lastNames=hunt.found;
@@ -1728,7 +1793,7 @@ document.getElementById('steerWrap').classList.add('on');
 document.getElementById('expRow').style.display='flex';
 for(const n of hunt.found)for(const t of tlds)paintDomainChip(n,t,n.name.toLowerCase()+t);
 }else document.getElementById('results').innerHTML='';
-document.getElementById('results').insertAdjacentHTML(hunt.found.length?'afterbegin':'beforeend',`<div class="rnote">${huntSummary(hunt,tlds,batch)}</div>`);
+document.getElementById('results').insertAdjacentHTML(hunt.found.length?'afterbegin':'beforeend',`<div class="rnote">${huntSummary(hunt,tlds,batch,dictOnly)}</div>`);
 stepDone(3);
 setProgress(100,'Done!');
 setTimeout(()=>{document.getElementById('pw').classList.remove('on');},400);
@@ -1769,7 +1834,7 @@ function renderResults(names,industry){
 const rw=document.getElementById('results');
 rw.innerHTML=`
 <div class="rhdr">
-<div><div class="rtitle">Generated Names</div><div class="rsub">${names.length} names · 19-signal adaptive gate · ${industry||'All industries'}</div></div>
+<div><div class="rtitle">Generated Names</div><div class="rsub">${names.length} names · ${names[0]?.gate?.total||21}-signal adaptive gate · ${industry||'All industries'}</div></div>
 </div>
 ${names.some(n=>n._resale)?`<div class="rnote">Aftermarket figures are modelled <strong>asking</strong> ranges for comparable brandables, not observed sale prices or an appraisal. Registration odds are archetype heuristics — the domain chips are the live check. Verify at a registrar before buying.</div>`:''}
 <div class="frow">
@@ -2404,7 +2469,7 @@ document.addEventListener('DOMContentLoaded',()=>{
 renderSaved();
 syncWordQuality();
 // Fetch the resale model up front so appraisals are ready before the first run.
-loadAftermarketIntel();
+loadAftermarketIntel();loadCoinedNames();
 buildModelRow();updateKeyStatus();
 });
 </script>
