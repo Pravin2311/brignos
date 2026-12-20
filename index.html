@@ -1384,7 +1384,7 @@ const unobtainable=x=>x._comps?.shape==='dictionary'||(x.name.length<=3&&x._comp
 const da=unobtainable(a),db=unobtainable(b);
 if(da!==db)return da?1:-1;
 if(ea||eb){const d=(eb?.over1k||0)-(ea?.over1k||0)||(eb?.median||0)-(ea?.median||0);if(d)return d;}}
-return (b.scores.overall-a.scores.overall)||(b.gate.gateScore-a.gate.gateScore);
+return (rankScore(b)-rankScore(a))||(b.gate.gateScore-a.gate.gateScore);
 };
 }
 // AI names carry the taglines, origins and pitch lines the local engine cannot
@@ -1638,6 +1638,42 @@ let net=0;
 for(const f of feedback.values())if(f.strategy===strategy)net+=f.vote;
 return Math.max(0.25,Math.min(3,1+0.5*net));
 }
+// Session taste: how much a name resembles the ones voted on. Strategy weights
+// (above) cannot tell two invented names apart; this compares the names
+// themselves: letter pairs, length, syllables, ending and last letter, invented
+// vs real word.
+let tasteVersion=0;const tasteCache=new Map();
+function tasteFeatures(name,strategy){
+const w=name.toLowerCase().replace(/[^a-z]/g,''),s='^'+w+'$',bg=new Set();
+for(let i=0;i<s.length-1;i++)bg.add(s.slice(i,i+2));
+return{bg,len:w.length,syl:countSyllables(w),end:w.slice(-2),last:w.slice(-1),vEnd:/[aeiouy]$/.test(w),real:REAL_STRATS.has(strategy)};
+}
+function tasteSimilarity(a,b){
+let shared=0;for(const g of a.bg)if(b.bg.has(g))shared++;
+return 0.45*(2*shared/(a.bg.size+b.bg.size))+0.15*(Math.abs(a.len-b.len)<=1)+0.1*(a.syl===b.syl)
++0.05*(a.end===b.end)+0.1*(a.last===b.last)+0.05*(a.vEnd===b.vEnd)+0.15*(a.real===b.real);
+}
+// Closest liked name minus closest disliked name: about -0.6 to +0.6.
+function tasteScore(c){
+const key=tasteVersion+'|'+c.name.toLowerCase();
+if(tasteCache.has(key))return tasteCache.get(key);
+let up=null,down=null;
+const f=tasteFeatures(c.name,c.strategy);
+for(const v of feedback.values()){
+if(v.name.toLowerCase()===c.name.toLowerCase())continue;
+const sim=tasteSimilarity(f,tasteFeatures(v.name,v.strategy));
+if(v.vote>0)up=Math.max(up??0,sim);else down=Math.max(down??0,sim);
+}
+// With only likes (or only dislikes), compare against a typical name's
+// similarity so the score still centres on zero.
+const BASE=0.35;
+const t=up===null&&down===null?0:(up??BASE)-(down??BASE);
+tasteCache.set(key,t);
+return t;
+}
+// Ranking points from taste: a close match to a liked name gains up to ~10.
+function tasteBoost(c){return Math.max(-10,Math.min(10,Math.round(20*tasteScore(c))));}
+function rankScore(c){return c.scores.overall+tasteBoost(c);}
 function feedbackNames(vote){return[...feedback.values()].filter(f=>f.vote===vote).slice(-15).map(f=>f.name);}
 function rateName(name,vote){
 const lo=name.toLowerCase();
@@ -1645,7 +1681,7 @@ const n=lastNames.find(x=>x.name.toLowerCase()===lo);
 const prev=feedback.get(lo);
 if(prev?.vote===vote)feedback.delete(lo);       // second click undoes the vote
 else feedback.set(lo,{name,strategy:n?.strategy||'',vote});
-saveFeedback();
+saveFeedback();tasteVersion++;tasteCache.clear();
 const now=feedback.get(lo)?.vote||0;
 document.querySelectorAll(`.fb-btn[data-fb="${lo}"]`).forEach(b=>b.classList.toggle('on',+b.dataset.vote===now));
 paintFeedbackSummary();
@@ -1662,7 +1698,7 @@ return` · Learning from ${up} 👍 ${down} 👎 <a href="#" onclick="resetFeedb
 }
 function paintFeedbackSummary(){const el=document.getElementById('fbSummary');if(el)el.innerHTML=feedbackSummaryHtml();}
 function resetFeedback(){
-feedback.clear();saveFeedback();
+feedback.clear();saveFeedback();tasteVersion++;tasteCache.clear();
 document.querySelectorAll('.fb-btn.on').forEach(b=>b.classList.remove('on'));
 paintFeedbackSummary();showToast('Feedback cleared');
 }
@@ -1930,7 +1966,7 @@ return{...c,scores:sc,_resale:scoreResaleValue(c.name),_comps:compsFor(c.name.to
 });
 // Diversity filter — looser for big batches so good names aren't discarded
 const maxFam=batch>20?3:2;
-const diverse=diversityFilter(scored.sort((a,b)=>b.scores.overall-a.scores.overall),maxFam);
+const diverse=diversityFilter(scored.sort((a,b)=>rankScore(b)-rankScore(a)),maxFam);
 // Final sort (see rankCompare). When hunting, keep the whole ranked pool: the
 // search checks it in order and stops once the batch is full.
 const cmp=rankCompare(dictOnly,genMode==='aftermarket');
@@ -2040,6 +2076,9 @@ const soundBars=[
 ];
 const tmChip=gate?.tm?`<span class="rc" style="border-color:${gate.tm.color};color:${gate.tm.color}">⚖ TM: ${gate.tm.risk}${gate.tm.closest?` (≈${gate.tm.closest})`:''}</span>`:'';
 const compChip=gate?.comp?`<span class="rc" style="border-color:${gate.comp.safe?'var(--lime)':'var(--rose)'};color:${gate.comp.safe?'var(--lime)':'var(--rose)'}">🏭 Comp: ${gate.comp.safe?'Safe':'Watch'}</span>`:'';
+// Shows when votes this session lifted the name (see tasteScore).
+const tb=feedback.size?tasteBoost(n):0;
+const tasteChip=tb>=5?`<span class="rc" style="border-color:var(--lime);color:var(--lime)" title="Ranked higher because it resembles names you liked this session">👍 like your picks</span>`:'';
 const sndChip=`<span class="rc" style="border-color:var(--teal);color:var(--teal)">🔊 ${snd.profile||'neutral'}</span>`;
 const cautions=[];
 if(gate?.tm?.risk==='MEDIUM')cautions.push(`ⓘ Medium TM overlap with "${gate.tm.closest}" — verify via USPTO.`);
@@ -2112,7 +2151,7 @@ ${soundBars.map(b=>`<div class="sound-r">
 </div>`).join('')}
 </div>
 ${patChips?`<div class="card-patterns">${patChips}</div>`:''}
-<div class="risk-row">${tmChip}${compChip}${sndChip}</div>
+<div class="risk-row">${tasteChip}${tmChip}${compChip}${sndChip}</div>
 ${cautions.map(c=>`<div class="caution">${c}</div>`).join('')}
 <div class="drow">${domainChips||`<span class="dc ck">${domainStr} …</span>`}</div>
 <div style="display:flex;gap:8px;flex-wrap:wrap">
