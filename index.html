@@ -1028,11 +1028,47 @@ const out=best?{risk:best.risk,color:TM_COLOR[best.risk],closest:best.closest,wh
 if(famousBrands&&englishData)tmCache.set(lo,out);   // before both lists load, results are provisional
 return out;
 }
+// Too close to a company already in the chosen industry. Same idea as the
+// trademark check (getTMRisk), a little stricter because the field is shared:
+// 4-letter rivals count too, and a rival that is a word (Calm, Remote) still
+// counts as a whole part at either end (Calmly). It used to be vowel-merged
+// letter-pair overlap, which flagged Luna for "linear" and Summit for
+// "remote" while those were nearly all it flagged.
+const compInWordsCache=new Map();
+function compInWords(c){
+// A rival's name inside a common word (Palo in palomino) is just the word.
+if(!englishData?.words)return false;
+if(!compInWordsCache.has(c))compInWordsCache.set(c,englishData.words.some(w=>w.length>=5&&w!==c&&w.includes(c)));
+return compInWordsCache.get(c);
+}
+function compMatch(lo,key,nameIsWord,c){
+if(lo===c)return'is the name of';
+if(c.length<4)return null;
+// The rival as a whole part at either end (Calmly, Brexa), or anywhere when
+// its name is not hiding inside ordinary words.
+if(lo.startsWith(c)||lo.endsWith(c))return'contains';
+if(lo.includes(c)&&!knownWord(c)&&!compInWords(c))return'contains';
+if(nameIsWord)return null;   // a real word is not a copy (Luna, Meridian)
+if(key===tmSoundKey(c))return'sounds like';
+// One letter off a short word reads as another word (Meno, Neon); off a
+// 6+ letter one, or any coined name of 5+, as a misspelling (Mistrel, Figmo).
+const d=tmEdits(lo,c,2);
+if(d===1&&(c.length>=6||c.length>=5&&!knownWord(c)))return'is one letter from';
+if(d===2&&c.length>=8&&!knownWord(c))return'is two letters from';
+return null;
+}
 function getCompRisk(n,industry){
-const comps=COMPMAP[industry]||[];
-let maxS=0,closest='';
-for(const c of comps){const s=diceScore(n.toLowerCase(),c);if(s>maxS){maxS=s;closest=c;}}
-return{safe:Math.round(maxS*100)<62,closest,pct:Math.round(maxS*100)};
+const lo=n.toLowerCase().replace(/[^a-z]/g,''),key=tmSoundKey(lo),nameIsWord=knownWord(lo);
+let closest='',why='',best=-1;
+for(const c of COMPMAP[industry]||[]){
+const m=compMatch(lo,key,nameIsWord,c);
+if(m){closest=c;why=m;break;}
+// Otherwise remember the nearest spelling, for the label only.
+const sim=1-tmEdits(lo,c,99)/Math.max(lo.length,c.length);
+if(sim>best){best=sim;closest=c;}
+}
+if(why)return{safe:false,closest,why,pct:100};
+return{safe:true,closest,why:'',pct:Math.max(0,Math.round(100*best))};
 }
 // ═══════════════════════════════════════════════════════════════════════
 // AFTERMARKET ACQUISITION SCORE — models domain resale liquidity:
@@ -1249,7 +1285,7 @@ const sigs=[
 {id:'nostutter', pass:!hasMorphemeStutter(lo),            w:2,label:'No repeated letter pattern'},
 {id:'negsafe',  pass:neg.safe,                           w:4,label:'No global neg. meaning'},
 {id:'tmsafe',   pass:tm.risk!=='HIGH',                   w:4,label:`TM safe (${tm.risk})`},
-{id:'compsafe', pass:comp.safe,                          w:3,label:`Competitor safe (${comp.pct}%)`},
+{id:'compsafe', pass:comp.safe,                          w:3,label:comp.safe?"Competitor safe":`Competitor: ${comp.why} ${comp.closest}`},
 {id:'notrecent',pass:!recentCache.has(lo),               w:2,label:'Not recently generated'},
 {id:'vclen',    pass:vc.avg===0||Math.abs(len-vc.avg)<=3,w:1,label:'VC length fit'},
 {id:'nocluster',pass:!/[^aeiou]{4,}/i.test(lo),          w:2,label:'No 4+ consonant cluster'},
@@ -2275,7 +2311,7 @@ const tasteChip=tb>=5?`<span class="rc" style="border-color:var(--lime);color:va
 const sndChip=`<span class="rc" style="border-color:var(--teal);color:var(--teal)">🔊 ${snd.profile||'neutral'}</span>`;
 const cautions=[];
 if(gate?.tm?.risk==='MEDIUM')cautions.push(`ⓘ ${esc(n.name)} ${gate.tm.why} the brand "${gate.tm.closest}" — check the trademark register before buying.`);
-if(!gate?.comp?.safe)cautions.push(`ⓘ Phonetic proximity to competitor "${gate?.comp?.closest}" — differentiate positioning.`);
+if(gate?.comp&&!gate.comp.safe)cautions.push(`ⓘ ${esc(n.name)} ${gate.comp.why} "${gate.comp.closest}", already in this industry — buyers may confuse the two.`);
 if(gate?.prn?.issues?.length)cautions.push(`ⓘ Pronunciation: ${gate.prn.issues.join(', ')}.`);
 const patChips=patterns.map(p=>`<span class="pat-chip">${p}</span>`).join('');
 // Resale evidence: what similar names sold for, plus a plain description.
