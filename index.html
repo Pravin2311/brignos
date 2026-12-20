@@ -1841,7 +1841,10 @@ everything: {syllabic:1,cvcv:2,atomic:2,rootblend:3,prefixed:2,compound:2,animal
 // reweighting the score. atomic dropped 4->2: 4-6 char invented strings are
 // easy to register but sell thin, which is the opposite of this mode's job.
 aftermarket:{syllabic:1,cvcv:2,atomic:2,rootblend:2,prefixed:1,compound:5,animal:1,portmanteau:1,mutation:1,keyword:2,mythic:1,geonature:2,resale:8,learned:1},
-brandable:  {syllabic:1,cvcv:2,atomic:2,rootblend:5,prefixed:1,compound:0,animal:0,portmanteau:1,mutation:2,keyword:1,mythic:1,geonature:0,resale:0,learned:5},
+// Brandable follows its blind tests (Dec 2026): Latin/Greek roots and mythic
+// names made nearly all of its good names; learned coinages went 0 of 12 in
+// the top 20s, and cvcv, atomic, keyword and portmanteau 0 of 19 between them.
+brandable:  {syllabic:0,cvcv:1,atomic:1,rootblend:6,prefixed:1,compound:0,animal:0,portmanteau:0,mutation:2,keyword:1,mythic:3,geonature:0,resale:0,learned:2},
 realword:   {syllabic:0,cvcv:0,atomic:0,rootblend:1,prefixed:2,compound:5,animal:3,portmanteau:1,mutation:1,keyword:2,mythic:2,geonature:3,resale:4},
 atomic:     {syllabic:1,cvcv:2,atomic:6,rootblend:3,prefixed:0,compound:0,animal:0,portmanteau:1,mutation:1,keyword:1,mythic:0,geonature:0,resale:0,learnedshort:3}
 };
