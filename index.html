@@ -28,7 +28,7 @@
 <link rel="shortcut icon" href="img/favicon.ico">
 <link rel="stylesheet" href="/assets/autodng-system.css?v=16">
 <link rel="stylesheet" href="/assets/autodng.css?v=9">
-<link rel="stylesheet" href="/assets/pages/index.css?v=4">
+<link rel="stylesheet" href="/assets/pages/index.css?v=5">
 <script src="/assets/autodng-rdap.js?v=3"></script>
 <script src="/assets/autodng-keys.js?v=3"></script>
 </head>
@@ -1542,8 +1542,54 @@ if(style==='mythic')w.mythic+=4;
 if(style==='scientific'){w.rootblend+=3;w.prefixed+=2;}
 if(kws.length)w.keyword+=2;
 const deck=[];
-for(const[k,n]of Object.entries(w)){const fn=S[k];for(let i=0;i<n;i++)deck.push({fn,strategy:k});}
+for(const[k,n]of Object.entries(w)){
+const fn=S[k],copies=Math.round(n*2*strategyFeedback(k));
+for(let i=0;i<copies;i++)deck.push({fn,strategy:k});
+}
 return deck;
+}
+// ═══════════════════════════════════════════════════════════════════════
+// SESSION FEEDBACK — 👍/👎 on a card steers the next generations
+// ═══════════════════════════════════════════════════════════════════════
+// name (lowercase) -> {name, strategy, vote: 1 | -1}. Kept for this browser
+// session only: taste for one project should not leak into the next.
+const FEEDBACK_KEY='dngfeedback';
+const feedback=new Map((()=>{try{return JSON.parse(sessionStorage.getItem(FEEDBACK_KEY)||'[]');}catch(e){return[];}})());
+function saveFeedback(){try{sessionStorage.setItem(FEEDBACK_KEY,JSON.stringify([...feedback]));}catch(e){}}
+// Each like raises its strategy's share by half, each dislike lowers it by
+// half, within 0.25x-3x so one vote never removes a strategy outright.
+function strategyFeedback(strategy){
+let net=0;
+for(const f of feedback.values())if(f.strategy===strategy)net+=f.vote;
+return Math.max(0.25,Math.min(3,1+0.5*net));
+}
+function feedbackNames(vote){return[...feedback.values()].filter(f=>f.vote===vote).slice(-15).map(f=>f.name);}
+function rateName(name,vote){
+const lo=name.toLowerCase();
+const n=lastNames.find(x=>x.name.toLowerCase()===lo);
+const prev=feedback.get(lo);
+if(prev?.vote===vote)feedback.delete(lo);       // second click undoes the vote
+else feedback.set(lo,{name,strategy:n?.strategy||'',vote});
+saveFeedback();
+const now=feedback.get(lo)?.vote||0;
+document.querySelectorAll(`.fb-btn[data-fb="${lo}"]`).forEach(b=>b.classList.toggle('on',+b.dataset.vote===now));
+paintFeedbackSummary();
+if(!now)showToast(`Vote on ${name} removed`);
+else{
+const label=n?.source==='ai'?'the AI':(STRAT_LABEL[n?.strategy]||'similar');
+showToast(vote>0?`More like ${name} next time (${label} names)`:`Fewer like ${name} next time (${label} names)`);
+}
+}
+function feedbackSummaryHtml(){
+const up=feedbackNames(1).length,down=feedbackNames(-1).length;
+if(!up&&!down)return'';
+return` · Learning from ${up} 👍 ${down} 👎 <a href="#" onclick="resetFeedback();return false" style="color:inherit">reset</a>`;
+}
+function paintFeedbackSummary(){const el=document.getElementById('fbSummary');if(el)el.innerHTML=feedbackSummaryHtml();}
+function resetFeedback(){
+feedback.clear();saveFeedback();
+document.querySelectorAll('.fb-btn.on').forEach(b=>b.classList.remove('on'));
+paintFeedbackSummary();showToast('Feedback cleared');
 }
 const STRAT_LABEL={syllabic:'Phonotactic',cvcv:'CVCV',atomic:'Atomic',rootblend:'Latin/Greek',prefixed:'Prefixed',
 compound:'Compound',animal:'Animal+Word',portmanteau:'Portmanteau',mutation:'Mutation',keyword:'Keyword',mythic:'Mythic',geonature:'Geo/Nature',resale:'Resale-grade',dictionary:'Dictionary word',learned:'Learned coinage',learnedshort:'Learned coinage'};
@@ -1742,7 +1788,9 @@ Rules:
 - TLD must be one of: ${tlds.join(', ')}
 ${dictOnly?`- CRITICAL: ${dictRule}`:''}
 ${(strictTld||availOnly)&&tlds.includes('.com')?'- PRIORITIZE names likely to have .com available (invented words, unusual combinations)':tlds.length===1?`- Every name is for ${tlds[0]}: favor invented words and unusual combinations likely to be unregistered there`:`- Mix TLDs appropriately for industry`}
-${avoid.length?`- Do NOT use any of these names, already shown to this user: ${avoid.join(', ')}`:''}`;
+${avoid.length?`- Do NOT use any of these names, already shown to this user: ${avoid.join(', ')}`:''}
+${feedbackNames(1).length?`- The user LIKED these names: ${feedbackNames(1).join(', ')}. Generate more in the same spirit (sound, length, structure), without reusing them.`:''}
+${feedbackNames(-1).length?`- The user DISLIKED these names: ${feedbackNames(-1).join(', ')}. Avoid their style.`:''}`;
 let raw='';
 try{raw=await callAI(sys,usr,Math.min(8000,600+aiCount*150));}
 catch(e){aiNote=`The AI step failed (${esc(e.message||'unknown error')}), so these names come from the local engine only. Check your key and model in Settings.`;}
@@ -1865,7 +1913,7 @@ function renderResults(names,industry){
 const rw=document.getElementById('results');
 rw.innerHTML=`
 <div class="rhdr">
-<div><div class="rtitle">Generated Names</div><div class="rsub">${names.length} names · ${names[0]?.gate?.total||21}-signal adaptive gate · ${industry||'All industries'}</div></div>
+<div><div class="rtitle">Generated Names</div><div class="rsub">${names.length} names · ${names[0]?.gate?.total||21}-signal adaptive gate · ${industry||'All industries'}<span id="fbSummary">${feedbackSummaryHtml()}</span></div></div>
 </div>
 ${names.some(n=>n._resale)?`<div class="rnote">Aftermarket figures are modelled <strong>asking</strong> ranges for comparable brandables, not observed sale prices or an appraisal. Registration odds are archetype heuristics — the domain chips are the live check. Verify at a registrar before buying.</div>`:''}
 <div class="frow">
@@ -1992,6 +2040,8 @@ style="flex:1;padding:9px;background:var(--lime);color:#09090b;border:none;borde
 Check Domain →
 </button>
 <button class="save-btn${isSaved(domainStr)?' on':''}" data-save="${domainStr}" onclick="toggleSaved('${domainStr}')" title="Keep ${domainStr} to register later">${isSaved(domainStr)?'✓ Saved':'Save'}</button>
+<button class="fb-btn like${feedback.get(n.name.toLowerCase())?.vote===1?' on':''}" data-fb="${n.name.toLowerCase()}" data-vote="1" onclick="rateName('${n.name}',1)" title="More names like this" aria-label="More names like ${n.name}">👍</button>
+<button class="fb-btn dislike${feedback.get(n.name.toLowerCase())?.vote===-1?' on':''}" data-fb="${n.name.toLowerCase()}" data-vote="-1" onclick="rateName('${n.name}',-1)" title="Fewer names like this" aria-label="Fewer names like ${n.name}">👎</button>
 <button onclick="copyCard('${n.name}','${domainStr}')"
 style="padding:9px 14px;background:var(--bg3);border:1px solid var(--border2);border-radius:8px;font-size:12px;cursor:pointer;color:var(--text);font-family:var(--mono)">
 Copy
