@@ -173,15 +173,6 @@
     "Education": ["almanac", "lattice", "beacon", "lodestar", "threshold", "tandem"]
   },
 
-  "price_bands": [
-    { "min_score": 93, "low": 8000, "high": 40000, "label": "Top-tier one-word", "venue": "Private / Sedo / Atom" },
-    { "min_score": 86, "low": 3500, "high": 9000, "label": "Premium brandable", "venue": "Squadhelp / Atom / BrandBucket" },
-    { "min_score": 78, "low": 1800, "high": 4200, "label": "Strong brandable", "venue": "BrandBucket / HugeDomains" },
-    { "min_score": 70, "low": 1000, "high": 2500, "label": "Solid brandable", "venue": "HugeDomains / Afternic" },
-    { "min_score": 62, "low": 500, "high": 1400, "label": "Entry brandable", "venue": "Afternic / Dan" },
-    { "min_score": 0, "low": 100, "high": 500, "label": "Thin — hold cost may exceed return", "venue": "Hard to place" }
-  ],
-
   "flip_bands": [
     { "min_score": 62, "label": "Strong flip", "note": "High value and realistically registrable — this is the trade" },
     { "min_score": 45, "label": "Worth checking", "note": "Good name; confirm the .com is actually free" },
