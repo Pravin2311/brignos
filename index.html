@@ -28,8 +28,9 @@
 <link rel="shortcut icon" href="img/favicon.ico">
 <link rel="stylesheet" href="/assets/autodng-system.css?v=16">
 <link rel="stylesheet" href="/assets/autodng.css?v=9">
-<link rel="stylesheet" href="/assets/pages/index.css?v=4">
+<link rel="stylesheet" href="/assets/pages/index.css?v=5">
 <script src="/assets/autodng-rdap.js?v=3"></script>
+<script src="/assets/autodng-comps.js?v=1"></script>
 <script src="/assets/autodng-keys.js?v=3"></script>
 </head>
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-PVV83DRSFT"></script>
@@ -965,23 +966,42 @@ return{score:Math.max(15,Math.min(100,Math.round(s))),factors,twoWord};
 // flip score that discounts value by whether the .com is actually obtainable.
 // ═══════════════════════════════════════════════════════════════════════
 let aftermarketIntel=null;
-// English word list for Dictionary mode. Fetched on demand: it is ~50KB gzipped
-// and no other mode needs it.
+// English word list: Dictionary mode's words, and how a name is classified for
+// comparable sales (dictionary word, compound or invented). ~50KB gzipped.
 let englishData=null,englishWords=null,englishWordList=null;
-async function loadEnglishWords(){
+async function loadEnglishData(){
 if(!englishData){
 try{
 const r=await fetch('./data/english-words.json?v=5');
 if(r.ok)englishData=await r.json();
 }catch(e){console.warn('english word list unavailable',e);}
-if(!englishData)return null;
 }
+return englishData;
+}
+async function loadEnglishWords(){
+if(!await loadEnglishData())return null;
 // Good words are far more likely to be taken, so Broad exists for people who
 // want more results and will accept odder words. Neither has offensive words.
 const broad=document.getElementById('wordQuality').value==='broad';
 englishWordList=broad?[...englishData.words,...englishData.broad]:englishData.words;
 englishWords=new Set(englishWordList);
 return englishWords;
+}
+// Comparable sales: what names of the same kind actually sold for. Built by
+// scripts/build-sales-comps.js; see assets/autodng-comps.js.
+let salesComps=null,compWords=null;
+async function loadSalesComps(){
+if(salesComps&&compWords)return salesComps;
+try{
+const [r,eng]=await Promise.all([fetch('./data/sales-comps.json?v=1'),loadEnglishData()]);
+if(r.ok)salesComps=await r.json();
+// Always the full list, whatever Word quality says: the groups were built with it.
+if(eng)compWords=new Set([...eng.words,...eng.broad]);
+}catch(e){console.warn('sales comparables unavailable',e);}
+return salesComps;
+}
+function compsFor(domain){
+return window.autodngComps&&salesComps&&compWords?autodngComps.estimate(domain,salesComps,compWords):null;
 }
 function syncWordQuality(){
 const dict=currentGenMode()==='dictionary';
@@ -1076,7 +1096,6 @@ const archetype=inferArchetype(name);
 const arch=A.archetypes?.[archetype]||A.archetypes?.coined||{value_floor:44,value_ceiling:72,hand_reg_odds:80,label:'Coined',route:''};
 score=arch.value_floor+(Math.max(0,Math.min(100,score))/100)*(arch.value_ceiling-arch.value_floor);
 score=Math.round(Math.max(0,Math.min(100,score)));
-const priceBand=(A.price_bands||[]).find(b=>score>=b.min_score)||(A.price_bands||[]).slice(-1)[0];
 let handRegOdds=arch.hand_reg_odds;
 if(clean.length>=12)handRegOdds=Math.min(96,handRegOdds+18);
 else if(clean.length<=6)handRegOdds=Math.max(1,handRegOdds-16);
@@ -1085,7 +1104,7 @@ else if(clean.length<=6)handRegOdds=Math.max(1,handRegOdds-16);
 // a reseller wants. Odds now modulate rather than dominate.
 const flipScore=Math.round(score*(0.6+0.4*(handRegOdds/100)));
 const flipBand=(A.flip_bands||[]).find(b=>flipScore>=b.min_score)||(A.flip_bands||[]).slice(-1)[0];
-return{score,priceBand,radio,evo,breadth,syllables,length:clean.length,killers,
+return{score,radio,evo,breadth,syllables,length:clean.length,killers,
 archetype,archetypeLabel:arch.label,handRegOdds,route:arch.route,flipScore,flipBand};
 }
 // ═══════════════════════════════════════════════════════════════════════
@@ -1625,7 +1644,7 @@ if(busy)return;
 if(!key&&!forceLocal){openModal('nokeyModal');return;}
 // Guarantee the resale model is loaded before scoring, otherwise a fast click
 // after page load would silently skip every appraisal.
-await Promise.all([loadAftermarketIntel(),loadCoinedNames()]);
+await Promise.all([loadAftermarketIntel(),loadCoinedNames(),loadSalesComps()]);
 const industry=document.getElementById('industry').value;
 const style=document.getElementById('style').value;
 const tldPref=document.getElementById('tld').value;
@@ -1836,7 +1855,7 @@ rw.innerHTML=`
 <div class="rhdr">
 <div><div class="rtitle">Generated Names</div><div class="rsub">${names.length} names · ${names[0]?.gate?.total||21}-signal adaptive gate · ${industry||'All industries'}</div></div>
 </div>
-${names.some(n=>n._resale)?`<div class="rnote">Aftermarket figures are modelled <strong>asking</strong> ranges for comparable brandables, not observed sale prices or an appraisal. Registration odds are archetype heuristics — the domain chips are the live check. Verify at a registrar before buying.</div>`:''}
+${names.some(n=>n._resale)?`<div class="rnote">"Similar names sold" shows real reported sales of names of the same kind (${salesComps?`${salesComps.sales_from.slice(0,4)}–${salesComps.sales_to.slice(0,4)}`:'past years'}), mostly investor auctions, so retail prices to end users run higher. It is not an appraisal of the name, and <strong>most names never sell</strong>. Registration odds are archetype heuristics; the domain chips are the live check. Verify at a registrar before buying.</div>`:''}
 <div class="frow">
 <button class="fpill on" onclick="filterPill('all',this)">All (${names.length})</button>
 <button class="fpill" onclick="filterPill('top',this)">Top Picks</button>
@@ -1891,15 +1910,22 @@ const patChips=patterns.map(p=>`<span class="pat-chip">${p}</span>`).join('');
 // Aftermarket appraisal — value, obtainability, and the resulting flip potential.
 const r=n._resale;
 const resaleBlock=r?(()=>{
-const vc=r.score>=86?'var(--lime)':r.score>=78?'var(--teal)':r.score>=70?'var(--amber)':'var(--rose)';
 const fc=r.flipScore>=62?'var(--lime)':r.flipScore>=45?'var(--teal)':r.flipScore>=28?'var(--amber)':'var(--rose)';
-const money=`$${r.priceBand.low.toLocaleString()}–$${r.priceBand.high.toLocaleString()}`;
+// What similar names sold for, in place of a modelled price: the old bands ran
+// ~10x high in a back-test (scripts/backtest-resale.js).
+const est=compsFor(domainStr);
+const usd=v=>'$'+v.toLocaleString();
+const oneIn=f=>f<=0?'none':f>=0.5?`${Math.round(f*100)}%`:`1 in ${Math.round(1/f)}`;
+const sold=est&&est.n
+?`<div class="resale-top"><span class="resale-lbl">Similar names sold</span><span class="resale-conf conf-${est.confidence}" title="${est.confidence==='medium'?'Based on sales of names sharing a word with this one':'Based only on names of the same shape and length'}">${est.confidence} confidence</span></div>
+<div class="resale-price">${usd(est.median)} <span class="resale-sub">median sale</span></div>
+<div class="resale-band">Half sold for ${usd(est.p25)}–${usd(est.p75)} · ${oneIn(est.over1k)} reached $1k · ${est.n.toLocaleString()} sales of ${est.what}${est.shape==='dictionary'?`. Single-word ${est.tld} names are almost never free to register, so this is what it costs to buy one, not what a new registration earns.`:''}</div>`
+:`<div class="resale-top"><span class="resale-lbl">Similar names sold</span></div>
+<div class="resale-band">Too few reported sales of names like this to give a figure.</div>`;
 const bits=[r.archetypeLabel,`${r.syllables} syl`,`${r.length} chars`,`radio ${r.radio.score}`];
 if(r.breadth.industries.length)bits.push(`${r.breadth.industries.length} vertical${r.breadth.industries.length===1?'':'s'}`);
 return `<div class="resale">
-<div class="resale-top"><span class="resale-lbl">Est. aftermarket ask</span><span class="resale-score" style="color:${vc}">${r.score}</span></div>
-<div class="resale-price" style="color:${vc}">${money}</div>
-<div class="resale-band">${r.priceBand.label} · ${r.priceBand.venue}</div>
+${sold}
 <div class="resale-flip">
 <span class="resale-flip-tag" style="color:${fc};border-color:${fc}55">${r.flipBand.label} ${r.flipScore}</span>
 <span class="resale-odds">~${r.handRegOdds}% odds the .com is free</span>
