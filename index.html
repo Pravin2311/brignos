@@ -1461,6 +1461,7 @@ const HUNT_FAILS_BEFORE_STOP=12;
 // letters or fewer was free; 6+ letters were free about 1 time in 8. A .com
 // search skips them instead of spending lookups that cannot succeed.
 const COM_MIN_FREE_LEN=6;
+const ATOMIC_MAX_LEN=6;
 // The free-name search skips names the quality model rates below this. Free
 // names are mostly the ones nobody wanted; on held-out names this cut drops
 // 38% of the bad ones and 15% of the good. A higher cut doubled search time
@@ -2028,6 +2029,10 @@ if(!checkNeg(name).safe)continue;
 // Plenty of attempts remain (25 per name), so this costs variety, not count.
 if(unseenTrigrams(name).length>(isReal?1:0))continue;
 if(mode==='realword'&&englishData&&!isUnderstoodName(name,kws))continue;
+// Atomic mode promises 4-6 letters. Syllabic and portmanteau names ran to 11
+// (Sneotfogerm), and a .com search, which skips names too short to be free,
+// ended up returning only those.
+if(mode==='atomic'&&len>ATOMIC_MAX_LEN)continue;
 if(seen.has(lo)||recentCache.has(lo))continue;
 // Phonetic dedupe — within this batch only, skip for real-word strategies
 if(!isReal){
