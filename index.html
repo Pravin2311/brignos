@@ -1738,13 +1738,20 @@ const pool=[...W_TECH,...W_ACTION,...W_NATURE,...W_QUALITY,...W_OBJECT].filter(w
 if(!pool.length)return k;
 return Math.random()<0.5?k+pick(pool):pick(pool)+k;
 }
-// Strategy 11 — mythic: mythological roots with morphs
+// Strategy 11 — mythic: a myth or star name, or its stem plus an ending.
+// The old version cut names at 4 letters and added a random suffix, often
+// mid-syllable, or tacked endings like -ix onto whole names. Each stem below
+// ends where the name breaks naturally, on a consonant, so every ending
+// starts with a vowel: Lunara, Celion, Castora, Helara.
+const MYTH_STEMS=['atl','tit','or','apoll','herm','arg','hel','aeth','krat','zeph','bor','thal','mid','jan','vest','aur','lun','sol','nov','veg','lyr','rig','rigel','alt','altair','pol','polar','sir','drac','phoen','hydr','cygn','pers','cast','trit','ner','cal','daphn','ir','selen','astr','frey','od','run','eir','hyper','cel','orph'];
+const MYTH_ENDS=['a','o','ia','io','on','eon','ara','ora','ena','ira','ina','ova','os','ion','elle','ane'];
 function gMythic(){
-const m=pick(W_MYTH);
-const r=Math.random();
-if(r<0.4)return m;
-if(r<0.7)return m.slice(0,4)+pick(W_SUFFIX);
-return m+pick(['a','o','is','us','on','ix']);
+if(Math.random()<0.25)return pick(W_MYTH);
+for(let t=0;;t++){
+const stem=pick(MYTH_STEMS),end=pick(MYTH_ENDS);
+const n=stem+end;
+if((n.length>=5&&n.length<=9&&!W_MYTH.includes(n))||t>20)return n;
+}
 }
 // Strategy 12 — geo/nature: terrain & elemental words with brandable endings
 function gGeoNature(){
