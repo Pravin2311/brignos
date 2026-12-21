@@ -245,6 +245,7 @@ PAGE: GENERATOR
 <option value="loose">🌊 Loose — surface everything possible</option>
 </select>
 <label class="chkrow" id="availOnlyWrap"><input type="checkbox" id="availOnly"><span>Only show names with a free domain (slower)</span></label>
+<label class="chkrow" id="easySpellWrap" title="Hides names a listener could spell three or more ways after hearing them (x or ks, c or k, y or i, double letters)"><input type="checkbox" id="easySpell"><span>Easy to spell: hide names that are easy to misspell after hearing them</span></label>
 </div>
 </div>
 </div>
@@ -713,7 +714,9 @@ const NEGROOTS = ['mord','tot','krank','gift','faul','dreck','übel','böse','ma
 'kill','die','dead','sick','evil','hate','hell','damn','fart','shit','ass','crap','turd','cock','dick','cunt',
 'slut','rape','gore','puke','wank','twat','slag','knob','piss','anus','scum','nazi',
 // Phonetic spellings the syllable engine can assemble (Fuker came out top-ranked).
-'fuck','fuk','fuq','phuk','fck','bitch','biatch','nigg','whore','fag','porn','penis','vagin','dildo','jizz','tits','boob','pedo','kkk'];
+'fuck','fuk','fuq','phuk','fck','bitch','biatch','nigg','whore','fag','porn','penis','vagin','dildo','jizz','tits','boob','pedo','kkk',
+// Words no buyer wants inside a brand (invented names ending in -sex were generated and ranked).
+'sex','anal','nude','butt','scam','vomit','tard','dumb','poop','ugly','loser','spam','fraud'];
 // ── TM brands phonetic pool ────────────────────────────────────────────
 const TMBRANDS = ['apple','google','amazon','microsoft','meta','stripe','figma','notion','linear','vercel','anthropic',
 'openai','slack','zoom','dropbox','github','shopify','salesforce','hubspot','atlassian','twilio','datadog',
@@ -906,7 +909,8 @@ const NEG_EDGE_ONLY=new Set(NEGROOTS.slice(0,NEGROOTS.indexOf('kill')).filter(r=
 // English words that contain a root but are harmless ("class", "skill",
 // "shell", "total"): a hit inside one of these is not a hit. Generated from
 // data/english-words.json: every word that contains a root and is not one.
-const NEGSAFE=["abysmal","amalgamate","amass","ambassador","animal","anomalous","anomaly","assail","assailant","assassin","assassinate","assemble","assembler","assent","assert","assertion","assertive","assess","assessment","assessor","asset","assign","assignment","assimilate","assist","assistance","assistant","associate","association","associative","assort","assortment","assume","assumption","assurance","assure","audience","authorship","bass","bassoon","battleship","bluegrass","brass","brassiere","brassy","bypass","caddie","camaraderie","canvass","canvasser","carcass","cashier","casserole","cassette","censorship","chassis","checkup","citizenship","class","classic","classical","classify","classmate","classroom","classy","cockpit","cocktail","compass","compassion","comradeship","courtship","crass","crevasse","cushion","damnation","daredevil","decimal","default","diesel","diet","dietary","dismal","disobedient","drape","drapery","editorship","embarrass","embassy","encompass","expediency","expedient","fashion","fashionable","fault","faultless","faulty","fellowship","female","fiberglass","flagship","formal","formality","formalize","friendship","fundamental","glass","glassware","glassy","gradient","grape","grapefruit","grapevine","grass","grasshopper","grassy","hardship","hassle","hellish","hello","hexadecimal","homesick","hourglass","immortal","immortality","impassable","impasse","impassioned","impassive","informal","informality","ingredient","inlaid","jackass","kinship","kudos","lass","lasso","leadership","locomotion","locomotive","madame","makeshift","maladjusted","malady","male","malevolence","malevolent","malformed","malfunction","malice","malicious","malign","malignancy","malignant","mall","mallard","malleable","mallet","malpractice","malt","maltreat","mammal","mammalian","manuscript","marathon","marmalade","marshmallow","mass","massage","massive","maudlin","maul","mausoleum","mauve","maximal","medieval","melodious","membership","mesdames","minimal","minimalism","minimalist","mislaid","molasses","morass","mortal","mortality","mortar","mortgage","mortify","mortuary","normal","normality","nutshell","obedience","obedient","odious","optimal","outclass","outlaid","outshine","overkill","overlaid","overpass","ownership","parishioner","partnership","pass","passable","passage","passageway","passbook","passenger","passer","passion","passionate","passive","passport","password","peacock","penmanship","pickup","pincushion","plaid","potassium","primal","prototype","readership","reassurance","reassure","relaid","revile","ruckus","sassy","scholarship","scrap","scrapbook","scrape","seashell","seasick","seasickness","shell","sheller","shellfish","shield","shift","shiftless","shifty","shimmer","shin","shine","shingle","shiny","ship","shipment","shipshape","shipwreck","shire","shirk","shirt","shiver","sicken","sickle","sickness","skill","skillet","skillful","skulk","skull","skunk","skyscraper","small","smallish","soldier","spaceship","sponsorship","studentship","sturdy","subnormal","sunglasses","sunshine","surpass","tassel","teetotal","teetotaler","tetanus","therapeutic","thermal","torpedo","total","totality","tote","totem","totter","trapeze","trapezoid","trespass","trespasser","unassigned","unassuming","underpass","undershirt","unskilled","waylaid","whatever","windshield","workmanship","worship","worshiper","wristwatch"];
+const NEGSAFE=["abysmal","amalgamate","amass","ambassador","animal","anomalous","anomaly","assail","assailant","assassin","assassinate","assemble","assembler","assent","assert","assertion","assertive","assess","assessment","assessor","asset","assign","assignment","assimilate","assist","assistance","assistant","associate","association","associative","assort","assortment","assume","assumption","assurance","assure","audience","authorship","bass","bassoon","battleship","bluegrass","brass","brassiere","brassy","bypass","caddie","camaraderie","canvass","canvasser","carcass","cashier","casserole","cassette","censorship","chassis","checkup","citizenship","class","classic","classical","classify","classmate","classroom","classy","cockpit","cocktail","compass","compassion","comradeship","courtship","crass","crevasse","cushion","damnation","daredevil","decimal","default","diesel","diet","dietary","dismal","disobedient","drape","drapery","editorship","embarrass","embassy","encompass","expediency","expedient","fashion","fashionable","fault","faultless","faulty","fellowship","female","fiberglass","flagship","formal","formality","formalize","friendship","fundamental","glass","glassware","glassy","gradient","grape","grapefruit","grapevine","grass","grasshopper","grassy","hardship","hassle","hellish","hello","hexadecimal","homesick","hourglass","immortal","immortality","impassable","impasse","impassioned","impassive","informal","informality","ingredient","inlaid","jackass","kinship","kudos","lass","lasso","leadership","locomotion","locomotive","madame","makeshift","maladjusted","malady","male","malevolence","malevolent","malformed","malfunction","malice","malicious","malign","malignancy","malignant","mall","mallard","malleable","mallet","malpractice","malt","maltreat","mammal","mammalian","manuscript","marathon","marmalade","marshmallow","mass","massage","massive","maudlin","maul","mausoleum","mauve","maximal","medieval","melodious","membership","mesdames","minimal","minimalism","minimalist","mislaid","molasses","morass","mortal","mortality","mortar","mortgage","mortify","mortuary","normal","normality","nutshell","obedience","obedient","odious","optimal","outclass","outlaid","outshine","overkill","overlaid","overpass","ownership","parishioner","partnership","pass","passable","passage","passageway","passbook","passenger","passer","passion","passionate","passive","passport","password","peacock","penmanship","pickup","pincushion","plaid","potassium","primal","prototype","readership","reassurance","reassure","relaid","revile","ruckus","sassy","scholarship","scrap","scrapbook","scrape","seashell","seasick","seasickness","shell","sheller","shellfish","shield","shift","shiftless","shifty","shimmer","shin","shine","shingle","shiny","ship","shipment","shipshape","shipwreck","shire","shirk","shirt","shiver","sicken","sickle","sickness","skill","skillet","skillful","skulk","skull","skunk","skyscraper","small","smallish","soldier","spaceship","sponsorship","studentship","sturdy","subnormal","sunglasses","sunshine","surpass","tassel","teetotal","teetotaler","tetanus","therapeutic","thermal","torpedo","total","totality","tote","totem","totter","trapeze","trapezoid","trespass","trespasser","unassigned","unassuming","underpass","undershirt","unskilled","waylaid","whatever","windshield","workmanship","worship","worshiper","wristwatch",
+"analog","analogue","analogy","analysis","analyst","analytic","analytics","analyze","banal","canal","butte","butter","buttercup","button","buttress","custard","mustard","sextant"];
 function checkNeg(n){
 const lo=n.toLowerCase().replace(/[^a-z]/g,'');
 const covered=[];
@@ -1189,6 +1193,55 @@ if(s.indexOf(s.slice(i,i+n),i+n)!==-1)return true;
 return false;
 }
 
+// Spelling ambiguity: roughly how many ways a listener could write the name
+// after hearing it (Xyptor: x or z, y or i, -or or -er). Parts that are common
+// words are spelt from memory and count once. Tested against labelled names
+// read on screen, this did not improve ranking, so it is shown on the card
+// and used by the opt-in "Easy to spell" filter, not in the score.
+const SPELL_RULES=[
+[/ph/g,2,'ph or f'],[/c(?=[eiy])/g,2,'soft c or s'],[/c(?=[aou]|[^aeiouyh]|$)/g,1.5,'c or k'],
+[/k(?=[aou]|[^aeiouy]|$)/g,1.5,'k or c'],[/ck/g,1.5,'ck or k'],[/x/g,2,'x, ks or z'],
+[/([bcdfgklmnprstvz])\1/g,2,'double or single letter'],
+[/(?<=[^aeiou])y(?=[^aeiou]|$)/g,2,'y or i'],[/(?<=[^aeiou])i$/g,2,'i, y or ee'],
+[/q(?!u)/g,2,'q or k'],[/(?<=[aeiou])z(?=[aeiou])|^z/g,1.5,'z or s'],[/(?<=[aeiou])s(?=[aeiou])/g,1.5,'s or z'],
+[/ae|oe|ie|ei|ea|ee|ou|eu|au/g,1.5,'vowel pair'],[/g(?=[eiy])/g,1.5,'soft g or j'],[/dg/g,1.5,'dg or j'],
+[/kn|gn|wr|mb$/g,2,'silent letter'],[/(us|is|ys|os|as)$/g,1.5,'-is, -us or -as ending'],[/(er|or|ar|ur|yr)$/g,1.5,'-er, -or or -ar ending']];
+const EASY_SPELL_MAX=3;   // names with this many spellings or more are hidden by "Easy to spell"
+let commonWordSet=null,easySpellOnly=false;
+function commonWords(){
+if(!commonWordSet&&englishData)commonWordSet=new Set(englishData.words.filter(w=>w.length>=3));
+return commonWordSet;
+}
+function unknownPart(s){
+const W=commonWords();if(!W)return s;
+if(W.has(s))return '';
+for(let i=3;i<=s.length-3;i++)if(W.has(s.slice(0,i))&&W.has(s.slice(i)))return '';
+for(let i=s.length-1;i>=4;i--)if(W.has(s.slice(0,i)))return s.slice(i);
+for(let i=1;i<=s.length-4;i++)if(W.has(s.slice(i)))return s.slice(0,i);
+return s;
+}
+function spellingVariants(name){
+const s=unknownPart(String(name).toLowerCase().replace(/[^a-z]/g,''));
+let n=1;const why=[];
+for(const [re,k,r] of SPELL_RULES){const m=s.match(re);if(m){n*=Math.pow(k,Math.min(m.length,2));why.push(r);}}
+return{count:Math.round(n),why};
+}
+// A prefix or word followed by a common word missing its final consonant
+// (nano + craf[t], auto + stac[k]) reads as a typo. Only that shape is
+// rejected: Castor also ends in a word minus a letter (stork) but reads as
+// a name. Vowel and Latin endings are left alone too.
+function truncatedWord(name){
+const W=commonWords();if(!W)return null;
+const lo=String(name).toLowerCase();
+for(let i=0;i+4<=lo.length;i++){
+const head=lo.slice(0,i),t=lo.slice(i);
+if(i>0&&!W_PREFIX.includes(head)&&!W.has(head))continue;
+if(W.has(t))return null;
+if(/[aeiouy]$|[aeiou]s$|on$/.test(t))continue;
+for(const c of 'bcdfghklmnprstvz'){const w=t+c;if(w.length>=5&&W.has(w))return w;}
+}
+return null;
+}
 function radioTestScore(name){
 const s=String(name).toLowerCase().replace(/[^a-z]/g,'');
 let score=100;const flags=[];
@@ -1475,7 +1528,8 @@ const huntTaken=new Map();
 const STRICT_GATE=90;
 function gateCandidate(c,industry,gateMode,tld){
 const gate=qualityGate(c.name,industry);
-if(!gate.neg.safe||gate.tm.risk==='HIGH'||unseenTrigrams(c.name).length>=3)return null;
+if(!gate.neg.safe||gate.tm.risk==='HIGH'||unseenTrigrams(c.name).length>=3||truncatedWord(c.name))return null;
+if(easySpellOnly&&spellingVariants(c.name).count>=EASY_SPELL_MAX)return null;
 if(gateMode==='strict'&&gate.gateScore<STRICT_GATE)return null;
 return{...c,gate,scores:scoreAll(c.name,industry),_resale:scoreResaleValue(c.name),_comps:compsFor(c.name.toLowerCase()+tld)};
 }
@@ -2138,6 +2192,7 @@ const genMode=currentGenMode();
 const batch=parseInt(document.getElementById('batchSize')?.value||'20',10);
 const gateMode=document.getElementById('gateMode')?.value||'adaptive';
 const availOnly=!!document.getElementById('availOnly')?.checked;
+easySpellOnly=!!document.getElementById('easySpell')?.checked;
 const tlds=TLDMAP[tldPref]||TLDMAP.mix;
 busy=true;
 lookupRun++;   // stop the previous batch's availability checks
@@ -2263,8 +2318,9 @@ seen.add(lo);
 const gate=qualityGate(c.name,industry);
 c.gate=gate;
 // Hard fails — never let these through in any mode
-const hardFail=!gate.neg.safe||/[0-9]/.test(c.name)||gate.tm.risk==='HIGH'||unseenTrigrams(c.name).length>=3;
+const hardFail=!gate.neg.safe||/[0-9]/.test(c.name)||gate.tm.risk==='HIGH'||unseenTrigrams(c.name).length>=3||truncatedWord(c.name);
 if(hardFail)continue;
+if(easySpellOnly&&spellingVariants(c.name).count>=EASY_SPELL_MAX)continue;
 if(gateMode==='strict'&&gate.gateScore<STRICT_GATE)continue;
 // adaptive & loose: keep everything past hard fails — ranking decides
 gated.push(c);
@@ -2401,6 +2457,7 @@ const sndChip=`<span class="rc" style="border-color:var(--teal);color:var(--teal
 const cautions=[];
 if(gate?.tm?.risk==='MEDIUM')cautions.push(`ⓘ ${esc(n.name)} ${gate.tm.why} the brand "${gate.tm.closest}" — check the trademark register before buying.`);
 if(gate?.comp&&!gate.comp.safe)cautions.push(`ⓘ ${esc(n.name)} ${gate.comp.why} "${gate.comp.closest}", already in this industry — buyers may confuse the two.`);
+{const sv=spellingVariants(n.name);if(sv.count>=EASY_SPELL_MAX)cautions.push(`ⓘ Spelling: someone hearing ${esc(n.name)} could write it about ${sv.count} ways (${sv.why.join('; ')}).`);}
 if(gate?.prn?.issues?.length)cautions.push(`ⓘ Pronunciation: ${gate.prn.issues.join(', ')}.`);
 const patChips=patterns.map(p=>`<span class="pat-chip">${p}</span>`).join('');
 // Resale evidence: what similar names sold for, plus a plain description.
