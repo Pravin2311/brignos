@@ -1822,6 +1822,15 @@ const idx=Math.floor(Math.random()*w.length);
 w[idx]=V.includes(w[idx])?pick('aeiou'):pick('bdfgklmnprstvz');
 return w.join('');
 }
+// A free-.com search in these modes keeps a broader mix. The weights above
+// favour Latin/Greek roots and resale shapes, which are mostly registered
+// already: with them, a .com search found 5 free atomic names instead of 9
+// and 11 everything names instead of 20, none of them better.
+let freeComHunt=false;
+const HUNT_COM_STRATS={
+everything: {syllabic:1,cvcv:2,atomic:2,rootblend:3,prefixed:2,compound:2,animal:1,portmanteau:1,mutation:2,keyword:2,mythic:1,geonature:1,resale:2,learned:4},
+atomic:     {syllabic:1,cvcv:2,atomic:6,rootblend:3,prefixed:0,compound:0,animal:0,portmanteau:1,mutation:1,keyword:1,mythic:0,geonature:0,resale:0,learnedshort:3}
+};
 // Mode → strategy weighting (strategy fn, weight)
 function buildStrategyDeck(mode,style,kws){
 // Every other strategy can emit non-words, so style boosts must not apply here.
@@ -1835,9 +1844,10 @@ learned:()=>gLearned(11),learnedshort:()=>gLearned(6),taste:gTaste};
 // yet it filled ~18% of the Real words top 20. Its share went to compounds,
 // resale shapes and learned coinages, which read cleanly.
 const MODE_STRATS={
-// learned took most of syllabic/cvcv's share: same job (invented names), far
-// fewer unpronounceable results.
-everything: {syllabic:1,cvcv:2,atomic:2,rootblend:3,prefixed:2,compound:2,animal:1,portmanteau:1,mutation:2,keyword:2,mythic:1,geonature:1,resale:2,learned:4},
+// Everything and atomic follow blind tests too (Dec 2026, top-20 names judged
+// good): everything — resale 20/33, nature 5/9, roots 12/51, compound 2/47,
+// learned 1/26, animal 0/14; atomic — roots 49/118, all others 1/170.
+everything: {syllabic:0,cvcv:1,atomic:1,rootblend:4,prefixed:1,compound:1,animal:0,portmanteau:0,mutation:1,keyword:1,mythic:2,geonature:2,resale:5,learned:1},
 // Aftermarket Hunter now actually generates resale shapes rather than only
 // reweighting the score. atomic dropped 4->2: 4-6 char invented strings are
 // easy to register but sell thin, which is the opposite of this mode's job.
@@ -1847,9 +1857,9 @@ aftermarket:{syllabic:1,cvcv:2,atomic:2,rootblend:2,prefixed:1,compound:5,animal
 // the top 20s, and cvcv, atomic, keyword and portmanteau 0 of 19 between them.
 brandable:  {syllabic:0,cvcv:1,atomic:1,rootblend:6,prefixed:1,compound:0,animal:0,portmanteau:0,mutation:2,keyword:1,mythic:3,geonature:0,resale:0,learned:2},
 realword:   {syllabic:0,cvcv:0,atomic:0,rootblend:1,prefixed:2,compound:5,animal:3,portmanteau:1,mutation:1,keyword:2,mythic:2,geonature:3,resale:4},
-atomic:     {syllabic:1,cvcv:2,atomic:6,rootblend:3,prefixed:0,compound:0,animal:0,portmanteau:1,mutation:1,keyword:1,mythic:0,geonature:0,resale:0,learnedshort:3}
+atomic:     {syllabic:0,cvcv:1,atomic:2,rootblend:8,prefixed:0,compound:0,animal:0,portmanteau:0,mutation:1,keyword:1,mythic:0,geonature:0,resale:0,learnedshort:1}
 };
-const w={learned:0,learnedshort:0,...(MODE_STRATS[mode]||MODE_STRATS.everything)};
+const w={learned:0,learnedshort:0,...((freeComHunt&&HUNT_COM_STRATS[mode])||MODE_STRATS[mode]||MODE_STRATS.everything)};
 // Style boosts layered on top
 if(style==='atomic')w.atomic+=4;
 if(style==='invented'){w.learned+=3;w.cvcv+=1;}
@@ -2142,6 +2152,7 @@ try{
 const dictOnly=genMode==='dictionary';
 // Dictionary mode always searches until it finds free domains.
 const hunting=dictOnly||availOnly;
+freeComHunt=hunting&&!dictOnly&&comOnly(tlds);
 if(genMode==='realword')await loadEnglishData(); // for isUnderstoodName; without it the filter is skipped
 if(dictOnly&&!await loadEnglishWords())throw new Error('Could not load the dictionary word list. Check your connection and try again.');
 const dictRule='Every name MUST be one real English dictionary word, spelled exactly as in a dictionary: no invented words, compounds, altered spellings, proper nouns, plurals or verb forms.';
