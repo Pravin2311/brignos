@@ -1690,12 +1690,25 @@ function gPrefixed(){
 const stem=Math.random()<0.5?pick(ONS_SOFT)+pick(NUC1)+pick(COD_SIMPLE):pick(W_TECH).slice(0,4);
 return pick(W_PREFIX)+stem;
 }
-// Strategy 6 — real-word compound: two real words (high aftermarket value)
+// Strategy 6 — real-word compound: a modifier and then a noun, the order
+// real brands use (Deepledger, Riverdock, Cloudvault, Sparkgate). The old
+// version joined any two words in any order, so it often put the describing
+// word last (Holdpure, Shipbrave), stacked near-synonyms (Pinecedar,
+// Gearbolt) or added a suffix (Clearera).
+const COMPOUND_HEADS=[...W_OBJECT,'forge','stack','grid','mesh','node','link','port','base','core','edge','frame','layer','stream','loop','beam','flow','vault','dock','path','point','line','works','field','bay','rock','hill','harbor','cove','grove','ridge','peak','shore','root','leaf'];
+const COMPOUND_TECH=W_TECH.filter(w=>w.length>=4&&!['boot','mount','patch','batch','ping','spec','schema','query','array','script','token','tensor','kernel'].includes(w));
+const COMPOUND_ACTION=['spark','launch','shift','leap','drive','rise','surge','pulse','swift','blaze','climb','lift','soar','sail','steer','chart','track','trace','guide','reach','glide','dash'];
 function gCompound(){
-const banks=[W_TECH,W_ACTION,W_NATURE,W_QUALITY,W_OBJECT];
-const a=pick(pick(banks)),b=pick(pick(banks));
-if(a===b)return a+pick(W_SUFFIX);
-return a+b;
+for(let t=0;t<20;t++){
+const r=Math.random();
+const a=r<0.45?pick(W_QUALITY):r<0.7?pick(W_NATURE):r<0.88?pick(COMPOUND_TECH):pick(COMPOUND_ACTION);
+const b=pick(COMPOUND_HEADS);
+const n=a+b;
+// Skip repeats (Vaultvault), a doubled letter at the join and long names.
+if(a===b||a.endsWith(b)||b.startsWith(a)||a[a.length-1]===b[0]||n.length>11)continue;
+return n;
+}
+return pick(W_QUALITY)+pick(W_OBJECT);
 }
 // Strategy 7 — animal compound: the pairings real brands use. A colour, metal
 // or plain strong word before the animal (Redfox, Ironhawk, Bluewhale), or
