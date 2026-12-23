@@ -756,7 +756,10 @@ const W_ACTION=['shift','spark','launch','scale','boost','build','drive','rise',
 const W_NATURE=['river','stone','cedar','aspen','willow','maple','ember','frost','storm','rain','snow','wind','wave','tide','reef','coral','fern','moss','grove','ridge','peak','summit','canyon','delta','dune','glacier','meadow','harbor','cove','brook','creek','cliff','shore','bay','isle','pine','oak','birch','elm','sage','thorn','bloom','petal','leaf','root','seed','vine','field','prairie','tundra'];
 const W_QUALITY=['true','pure','bold','bright','swift','clear','prime','apex','solid','sharp','keen','vivid','lucid','noble','brave','calm','deep','vast','rare','fine','crisp','sleek','agile','quick','smart','wise','grand','royal','vital','prime','sound','clean','fresh','firm','steady','sure','exact','total','whole','open','free','easy','light','quiet','still'];
 const W_OBJECT=['key','gate','bridge','tower','anchor','compass','beacon','lantern','arrow','shield','crown','atlas','orbit','prism','lens','mirror','canvas','ledger','vault','engine','rocket','radar','sonar','relay','sail','mast','helm','keel','wheel','gear','spring','coil','bolt','rivet','plank','brick','tile','pane','door','hatch','crate','chest','coffer','case','dock','pier','wharf','silo','loft','attic'];
-const W_ANIMAL=['fox','wolf','hawk','owl','lynx','raven','falcon','otter','badger','crane','heron','ibex','panther','cobra','viper','bear','stag','eagle','swan','finch','wren','mantis','orca','puma','jaguar','condor','osprey','kestrel','marten','ermine','sable','vole','newt','gecko','iguana','dingo','jackal','hyrax','tapir','okapi'];
+// Animals a company would put on a logo. Dropped: vole, newt, hyrax, dingo,
+// tapir, okapi, iguana, ermine, marten, jackal, mantis, ibex. They read as
+// odd or unflattering and filled .com searches with names no buyer wants.
+const W_ANIMAL=['fox','wolf','hawk','owl','lynx','raven','falcon','otter','badger','crane','heron','panther','cobra','viper','bear','stag','eagle','swan','finch','wren','orca','puma','jaguar','condor','osprey','kestrel','sable','gecko','bison','tiger','lion','robin','lark','hound','shark','whale','dolphin','panda','koala','moose','beaver','bee','koi','mustang','pelican','bobcat','cougar','marlin'];
 const W_MYTH=['atlas','titan','orion','apollo','hermes','argus','helios','nyx','aether','kratos','zephyr','boreas','rhea','thales','midas','janus','vesta','aurora','luna','sol','nova','vega','lyra','rigel','altair','polaris','sirius','draco','phoenix','hydra','cygnus','perseus','castor','pollux','triton','nereid','calypso','daphne','iris','selene','eos','gaia','astrid','freya','odin','loki','thor','sif','runa'];
 const W_LATIN=['vita','terra','aqua','ignis','lux','vox','nexus','apex','axis','flux','crux','onyx','opus','locus','modus','arcus','virtus','primo','ultra','verso','novum','aevo','solis','astra','umbra','aura','meridian','zenith','nadir','vertex','cortex','plex','helix','matrix','radix','codex','index','vortex','calix','salix','felix','lumen','numen','omen','acumen','momentum','quantum','spectrum','forum','atrium'];
 const W_PREFIX=['neo','pro','meta','omni','ultra','hyper','nano','micro','poly','mono','duo','tri','aero','astro','auto','bio','geo','cryo','eco','exo','infra','inter','iso','macro','multi','para','peri','proto','semi','sub','super','tele','trans','uni','xeno','holo','syn','epi','ana','dia','kine','dyna','chrono','helio','litho','pyro','thermo','hydro','electro','sono'];
@@ -1694,10 +1697,19 @@ const a=pick(pick(banks)),b=pick(pick(banks));
 if(a===b)return a+pick(W_SUFFIX);
 return a+b;
 }
-// Strategy 7 — animal compound: nature/quality + animal (Mailchimp pattern)
+// Strategy 7 — animal compound: the pairings real brands use. A colour, metal
+// or plain strong word before the animal (Redfox, Ironhawk, Bluewhale), or
+// the animal before a short noun (Foxtrail, Owlpoint, Wolfpack). The old
+// version paired any quality word with any animal, often awkwardly, or added -ify, -io
+// or -hub (Hawkify).
+const ANIMAL_ADJ=['blue','red','black','white','gray','silver','golden','gold','iron','copper','steel','wild','swift','bold','bright','brave','little','clever','lucky','happy','quiet','north','true','royal','noble','keen','sly','big','great','sea','sun','snow','storm','night','sky','star','fire','green','urban'];
+const ANIMAL_TAIL=['works','labs','nest','den','eye','path','trail','point','peak','pack','wing','craft','forge','bay','rock','hill','field','bridge','gate','house','line','mark'];
 function gAnimal(){
+for(let t=0;;t++){
 const an=pick(W_ANIMAL);
-return Math.random()<0.5?pick(W_QUALITY)+an:an+pick(['ly','io','hub','base','labs','ify']);
+const n=Math.random()<0.65?pick(ANIMAL_ADJ)+an:an+pick(ANIMAL_TAIL);
+if(n.length<=11||t>20)return n;
+}
 }
 // Strategy 8 — portmanteau: front of one real word + back of another
 function gPortmanteau(){
